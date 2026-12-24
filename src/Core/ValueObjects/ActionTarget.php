@@ -11,7 +11,8 @@ namespace Aristonis\FilamentShortcutKeys\Core\ValueObjects;
  * runsImmediately marks an action that does its work on the click itself, with no page, modal or
  * confirmation in between, so a single stray key would run it.
  *
- * opensInNewTab carries the action's own new-tab setting, so a navigated url opens where a click would.
+ * opensInNewTab and loadsFullPage say how a click on the anchor would open the url, so the key opens
+ * it the same way.
  */
 final readonly class ActionTarget
 {
@@ -22,5 +23,6 @@ final readonly class ActionTarget
         public ?string $url = null,
         public bool $runsImmediately = false,
         public bool $opensInNewTab = false,
+        public bool $loadsFullPage = false,
     ) {}
 }

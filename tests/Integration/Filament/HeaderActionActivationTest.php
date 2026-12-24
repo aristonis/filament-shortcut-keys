@@ -2,6 +2,7 @@
 
 use Aristonis\FilamentShortcutKeys\Tests\Support\Models\Order;
 use Aristonis\FilamentShortcutKeys\Tests\Support\Resources\OrderResource;
+use Filament\Facades\Filament;
 
 /** The header-action bindings a page hands the client, keyed by target. */
 function globalBindingsAt($test, string $url): array
@@ -20,10 +21,25 @@ it('tells the client to open a header action url in a new tab when the action sa
         ->and($bindings['global:share']['activation'])->toBe(['kind' => 'navigate', 'url' => '/share/order', 'newTab' => true]);
 });
 
-it('leaves a same-tab header action url as a plain navigation', function () {
-    $bindings = globalBindingsAt($this, OrderResource::getUrl('index'));
+it('loads a same-tab header action url in full when the panel is not in SPA mode', function () {
+    $order = Order::create(['name' => 'Probe order']);
 
-    expect($bindings['global:create']['activation'])->toBe(['kind' => 'navigate', 'url' => OrderResource::getUrl('create')]);
+    $index = globalBindingsAt($this, OrderResource::getUrl('index'));
+    $view = globalBindingsAt($this, OrderResource::getUrl('view', ['record' => $order]));
+
+    expect($index['global:create']['activation'])->toBe(['kind' => 'navigate', 'url' => OrderResource::getUrl('create'), 'fullLoad' => true])
+        ->and($view['global:invoice']['activation'])->toBe(['kind' => 'navigate', 'url' => '/invoice/order', 'fullLoad' => true]);
+});
+
+it('keeps SPA navigation for the urls Filament itself navigates that way', function () {
+    Filament::getPanel('admin')->spa()->spaUrlExceptions(['*/invoice/*']);
+    $order = Order::create(['name' => 'Probe order']);
+
+    $index = globalBindingsAt($this, OrderResource::getUrl('index'));
+    $view = globalBindingsAt($this, OrderResource::getUrl('view', ['record' => $order]));
+
+    expect($index['global:create']['activation'])->toBe(['kind' => 'navigate', 'url' => OrderResource::getUrl('create')])
+        ->and($view['global:invoice']['activation'])->toBe(['kind' => 'navigate', 'url' => '/invoice/order', 'fullLoad' => true]);
 });
 
 it('gives a header action that posts to its url no key of its own', function () {

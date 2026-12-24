@@ -115,11 +115,36 @@ for (const name of ['global', 'custom']) {
 
             assert.equal(
                 handlers[name](
-                    binding({ kind: 'navigate', url: '/print/1', newTab: true }),
+                    binding({
+                        kind: 'navigate',
+                        url: '/print/1',
+                        newTab: true,
+                    }),
                 ),
                 true,
             )
             assert.deepEqual(opened, [['/print/1', '_blank', 'noopener']])
+            assert.deepEqual(visited, [])
+        })
+
+        it('loads the page in full when the activation asks for it', () => {
+            installDocument()
+            const visited = []
+            const window = installWindow({
+                Livewire: { navigate: (url) => visited.push(url) },
+            })
+
+            assert.equal(
+                handlers[name](
+                    binding({
+                        kind: 'navigate',
+                        url: '/invoice/1',
+                        fullLoad: true,
+                    }),
+                ),
+                true,
+            )
+            assert.deepEqual(window.location.assigned, ['/invoice/1'])
             assert.deepEqual(visited, [])
         })
 

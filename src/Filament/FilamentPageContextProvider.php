@@ -6,6 +6,7 @@ use Aristonis\FilamentShortcutKeys\Core\Contracts\PageContextProvider;
 use Aristonis\FilamentShortcutKeys\Core\ValueObjects\ActionTarget;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
+use Filament\Support\Facades\FilamentView;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Widgets\WidgetConfiguration;
 
@@ -123,6 +124,7 @@ final class FilamentPageContextProvider implements PageContextProvider
             $label,
             url: $url,
             opensInNewTab: $action->shouldOpenUrlInNewTab(),
+            loadsFullPage: ! FilamentView::hasSpaMode($url),
         );
     }
 

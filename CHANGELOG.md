@@ -13,6 +13,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   the CSRF token, exactly as a click does. Before, the shortcut opened the url as a normal page. Since
   the post runs at once, the action gets no automatic letter on bare keys; pin one in `overlay` to give
   it a key. Actions that post to the same url get no key, since one could submit another's form.
+- A header action url now loads from its shortcut the way a click loads it. In a panel without
+  `->spa()`, or for a url in `spaUrlExceptions()`, that is a full page load. Before, the shortcut always
+  swapped the page into the panel, and a page outside the panel rendered broken.
 
 ## [1.2.1] - 2026-11-24
 

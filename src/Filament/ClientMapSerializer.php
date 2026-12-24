@@ -132,9 +132,15 @@ final readonly class ClientMapSerializer
     private function actionActivation(ActionTarget $action): ?array
     {
         if ($action->url !== null) {
-            return $action->opensInNewTab
-                ? ['kind' => 'navigate', 'url' => $action->url, 'newTab' => true]
-                : ['kind' => 'navigate', 'url' => $action->url];
+            return [
+                'kind' => 'navigate',
+                'url' => $action->url,
+                ...match (true) {
+                    $action->opensInNewTab => ['newTab' => true],
+                    $action->loadsFullPage => ['fullLoad' => true],
+                    default => [],
+                },
+            ];
         }
 
         return $action->selector === null

@@ -13,8 +13,9 @@ final class ViewOrder extends ViewRecord
 
     /**
      * `archive` wants the A that the registered `approve` row action holds. `print` and `share` open
-     * their url in a new tab, set the two ways Filament allows. `resend` posts to a url whose
-     * quotes and ampersand need escaping, after a disabled action that posts to the same one.
+     * their url in a new tab, set the two ways Filament allows. `invoice` opens a page outside the
+     * panel in the same tab, and `resend` posts to a url whose quotes and ampersand need escaping, after
+     * a disabled action that posts to the same one.
      *
      * `remind`, `invoiceAgain` and `dispute` post from the other three shapes a header action can take.
      * `accept` and `decline` post to one url and differ only in the button's value, and `hold` shares
@@ -26,6 +27,7 @@ final class ViewOrder extends ViewRecord
             Action::make('archive')->requiresConfirmation(),
             Action::make('print')->url('/print/order', shouldOpenInNewTab: true),
             Action::make('share')->url('/share/order')->openUrlInNewTab(),
+            Action::make('invoice')->url('/invoice/order'),
             Action::make('resendLater')->url('/resend/order?copy=1&note="late"')->postToUrl()->disabled()->tooltip('Sent today'),
             Action::make('resend')->url('/resend/order?copy=1&note="late"')->postToUrl(),
             Action::make('remind')->url('/remind/order')->postToUrl()->link(),
