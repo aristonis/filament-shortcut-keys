@@ -29,8 +29,7 @@ export function eventModifier(event) {
     return parts.join('+')
 }
 
-// Inputs that take no text. A clicked row checkbox keeps focus, and counting it as typing left every
-// bare key dead until the user clicked somewhere else.
+// Inputs that take no text. A clicked row checkbox keeps focus, and bare keys must still work from it.
 const NON_TEXT_INPUT_TYPES = [
     'checkbox',
     'radio',
@@ -129,6 +128,13 @@ export function isControlActivation(event) {
         isNonTextInput(target) ||
         CONTROL_ROLES.includes(target.getAttribute?.('role'))
     )
+}
+
+// Safari ends composition before the final keydown, which then only carries this legacy code.
+const IME_PROCESS_KEY_CODE = 229
+
+export function isComposing(event) {
+    return event.isComposing || event.keyCode === IME_PROCESS_KEY_CODE
 }
 
 // Shift+Slash ("?") is reserved for the cheatsheet overlay, so the dispatcher never treats it as a

@@ -104,9 +104,60 @@ it('injects the cheatsheet overlay with the resolved shortcuts and a reference l
     $html = (string) $this->get('/admin')->assertOk()->getContent();
 
     expect($html)
-        ->toContain('id="filament-shortcut-keys-overlay"')
-        ->toContain('Navigation')            // a set heading rendered from the real map
-        ->toContain('shortcut-reference');   // the full-reference link to the reference page
+        ->toContain('id="filament-shortcut-keys-cheatsheet"')
+        ->toContain('Navigation')
+        ->toContain('shortcut-reference');
+});
+
+/** Elements inside the cheatsheet that an XPath expression finds. */
+function cheatsheetNodes(string $html, string $path): DOMNodeList
+{
+    $document = new DOMDocument;
+
+    // libxml does not know HTML5 elements or Alpine attributes, and reads both correctly anyway.
+    libxml_use_internal_errors(true);
+    $document->loadHTML('<?xml encoding="UTF-8">' . $html);
+    libxml_clear_errors();
+
+    return (new DOMXPath($document))->query("//*[@id='filament-shortcut-keys-cheatsheet']" . $path);
+}
+
+it('renders the cheatsheet in the modal the client drives', function () {
+    $html = (string) $this->get('/admin')->assertOk()->getContent();
+
+    // The client opens it by id, reads the open state from its class, and closes it from its backdrop.
+    expect(cheatsheetNodes($html, "[contains(@class, 'fi-modal')][@role='dialog']"))->toHaveCount(1)
+        ->and(cheatsheetNodes($html, "//*[contains(concat(' ', normalize-space(@class), ' '), ' fi-modal-window-ctn ')]"))->toHaveCount(1)
+        ->and($html)->toContain("'fi-modal-open': isOpen");
+});
+
+it('hears about modals through events the installed Filament still sends', function () {
+    // Missing the close event would leave the page behind the cheatsheet out of reach.
+    $script = (string) file_get_contents(dirname(__DIR__, 3) . '/vendor/filament/support/dist/index.js');
+
+    expect($script)->toContain('x-modal-opened')->toContain('modal-closed');
+});
+
+it('gives the cheatsheet a filter box and a place to say nothing matched', function () {
+    $html = (string) $this->get('/admin')->assertOk()->getContent();
+
+    expect(cheatsheetNodes($html, "//input[@data-fsk-filter][@type='search'][@autofocus][@aria-label='Search shortcuts']"))->toHaveCount(1)
+        ->and(cheatsheetNodes($html, "//*[@role='status'][@data-fsk-no-matches='No shortcuts match your search.']"))->toHaveCount(1);
+});
+
+it('gives every cheatsheet row a label the filter can read', function () {
+    $html = (string) $this->get('/admin')->assertOk()->getContent();
+
+    $rows = cheatsheetNodes($html, "//*[@class='fsk-row']");
+
+    expect($rows->count())->toBeGreaterThan(0)
+        ->and(cheatsheetNodes($html, "//*[@class='fsk-row']/*[@data-fsk-label][normalize-space()]"))->toHaveCount($rows->count());
+});
+
+it('puts no colour of its own in the cheatsheet', function () {
+    $view = (string) file_get_contents(dirname(__DIR__, 3) . '/resources/views/overlay.blade.php');
+
+    expect($view)->not->toMatch('/#[0-9a-f]{6}\b/i');
 });
 
 it('labels a page action in the overlay by its action label', function () {
@@ -114,11 +165,11 @@ it('labels a page action in the overlay by its action label', function () {
 
     // The overlay sits at the end of the page, so anything after its marker is its own content;
     // the "export" header action must appear there by its resolved label, not just the raw name.
-    $overlay = substr($html, (int) strpos($html, 'id="filament-shortcut-keys-overlay"'));
+    $overlay = substr($html, (int) strpos($html, 'id="filament-shortcut-keys-cheatsheet"'));
 
     expect($overlay)
-        ->toContain('Actions')   // the global set heading
-        ->toContain('Export');   // the action's resolved label
+        ->toContain('Actions')
+        ->toContain('Export');
 });
 
 it('tells the client a navigation key waits for the g leader and needs no held modifier', function () {

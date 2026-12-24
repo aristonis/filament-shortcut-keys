@@ -28,6 +28,12 @@ If only bare keys and `G` sequences are dead, the user may have switched single-
 the cheatsheet. The choice is stored in that browser's local storage under
 `filament-shortcut-keys:single-keys`.
 
+If every key works except `Shift` + `/` after an update, the published script is older than the package:
+run `php artisan filament:assets`. If the cheatsheet opens but has no filter box and ignores the panel's
+theme, the app has an old published copy at
+`resources/views/vendor/filament-shortcut-keys/overlay.blade.php`. That copy is deprecated: delete it and
+run `php artisan view:clear`.
+
 ## 1. Is the key in the keymap at all?
 
 The server injects the map into every panel page as a JSON block with id

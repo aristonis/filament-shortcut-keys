@@ -1,155 +1,232 @@
-import { isReservedOverlayKey, isTyping } from './keymap.js'
+import { blockBackground, releaseBackground } from './background.js'
+import { syncRows } from './cheatsheet-rows.js'
+import { isComposing, isReservedOverlayKey, isTyping } from './keymap.js'
+import {
+    legacyOverlay,
+    onLegacyClick,
+    onLegacyKeydown,
+} from './legacy-overlay.js'
 import { setSingleKeysEnabled, singleKeysEnabled } from './preferences.js'
 
-// The cheatsheet the server injects on every page. The element is re-rendered per page, so it is
-// always queried fresh.
-const OVERLAY_ID = 'filament-shortcut-keys-overlay'
-const FOCUSABLE =
-    'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])'
+// The cheatsheet the server renders on every page, in a Filament modal. The element is re-rendered per
+// page, so it is always queried fresh.
+const CHEATSHEET_ID = 'filament-shortcut-keys-cheatsheet'
+const FILTER = '[data-fsk-filter]'
 const SINGLE_KEYS_SWITCH = '[data-fsk-single-keys]'
-const PRESENCE_ROW = '[data-fsk-presence]'
+const BACKDROP = '.fi-modal-window-ctn'
 
 let lastFocused = null
+let isBackdropPressed = false
 
-function overlay() {
-    return document.getElementById(OVERLAY_ID)
+function cheatsheet() {
+    return document.getElementById(CHEATSHEET_ID)
 }
 
 function isOpen(element) {
-    return element !== null && !element.hasAttribute('hidden')
+    return element !== null && element.classList.contains('fi-modal-open')
 }
 
-function setHidden(element, hidden) {
-    hidden
-        ? element.setAttribute('hidden', '')
-        : element.removeAttribute('hidden')
+function filterText(element) {
+    return element.querySelector(FILTER)?.value ?? ''
 }
 
-// The selector is built from a registered row-action name, so a name that is not valid CSS makes it
-// throw. Such a row stays listed rather than keeping the cheatsheet from opening at all.
-function isPresent(selector) {
-    try {
-        return document.querySelector(selector) !== null
-    } catch {
-        return true
+function setFilter(element, text) {
+    const filter = element.querySelector(FILTER)
+
+    if (filter) {
+        filter.value = text
     }
+
+    syncRows(element, text)
 }
 
-// A row action on a relation manager or a table widget is listed by the server without knowing whether
-// that table has it: those tables load after the page. Each such row names the control it needs, and is
-// shown only while the page has one. Checked on every open, since a lazy table can arrive at any time.
-function syncPresence(element) {
-    element.querySelectorAll(PRESENCE_ROW).forEach((row) => {
-        setHidden(row, !isPresent(row.getAttribute('data-fsk-presence')))
-    })
-
-    element.querySelectorAll('.fsk-group').forEach((group) => {
-        const rows = group.querySelectorAll('.fsk-row')
-        setHidden(
-            group,
-            rows.length > 0 &&
-                [...rows].every((row) => row.hasAttribute('hidden')),
-        )
-    })
-}
-
-function open(element) {
-    // Remember where focus was so closing can return the user to exactly where they were.
-    lastFocused = document.activeElement
-
-    // The markup always renders the switch on; the saved choice is only known in the browser.
+// The markup always renders the switch on; the saved choice is only known in the browser.
+function syncSwitch(element) {
     const toggle = element.querySelector(SINGLE_KEYS_SWITCH)
+
     if (toggle) {
         toggle.checked = singleKeysEnabled()
     }
-
-    syncPresence(element)
-    element.removeAttribute('hidden')
-    element.querySelector(FOCUSABLE)?.focus()
 }
 
-function close(element) {
-    element.setAttribute('hidden', '')
-    lastFocused?.focus?.()
-    lastFocused = null
+function send(name) {
+    window.dispatchEvent(
+        new CustomEvent(name, { detail: { id: CHEATSHEET_ID } }),
+    )
 }
 
-function trapTab(element, event) {
-    const focusables = [...element.querySelectorAll(FOCUSABLE)]
+function open(element) {
+    lastFocused = document.activeElement
+    syncSwitch(element)
+    setFilter(element, '')
+    send('open-modal')
+}
 
-    if (focusables.length === 0) {
+function close() {
+    send('close-modal')
+}
+
+function isEmptyFilter(target) {
+    return Boolean(target?.closest?.(FILTER)) && target.value === ''
+}
+
+// The page must never stay blocked behind a cheatsheet that is gone, so the state is checked on every
+// key and press as well as on Filament's own close event.
+function releaseUnlessOpen() {
+    if (!isOpen(cheatsheet())) {
+        releaseBackground()
+    }
+}
+
+function onEscape(element, event) {
+    // Filament listens for Escape on the window, where the first press would close this modal and, on
+    // its older releases, every other open one as well.
+    event.stopPropagation()
+
+    if (isComposing(event)) {
         return
     }
 
-    const first = focusables[0]
-    const last = focusables[focusables.length - 1]
+    event.preventDefault()
 
-    if (event.shiftKey && document.activeElement === first) {
-        last.focus()
-        event.preventDefault()
-    } else if (!event.shiftKey && document.activeElement === last) {
-        first.focus()
-        event.preventDefault()
-    }
+    filterText(element) === '' ? close() : setFilter(element, '')
 }
 
 function onKeydown(event) {
-    const element = overlay()
+    const legacy = legacyOverlay()
+
+    if (legacy !== null) {
+        onLegacyKeydown(legacy, event, syncSwitch)
+        return
+    }
+
+    const element = cheatsheet()
+
+    releaseUnlessOpen()
 
     if (element === null) {
         return
     }
 
-    // "?" toggles the cheatsheet, but never while the user is typing "?" into a field.
-    if (isReservedOverlayKey(event) && !isTyping(event.target)) {
+    // The filter has focus from the moment the cheatsheet opens, so "?" must still close it from there
+    // until there is text to add it to.
+    if (
+        isReservedOverlayKey(event) &&
+        !isComposing(event) &&
+        (!isTyping(event.target) || isEmptyFilter(event.target))
+    ) {
         event.preventDefault()
-        isOpen(element) ? close(element) : open(element)
-        return
-    }
 
-    if (!isOpen(element)) {
-        return
-    }
-
-    if (event.key === 'Escape') {
-        event.preventDefault()
-        close(element)
-    } else if (event.key === 'Tab') {
-        trapTab(element, event)
+        if (!event.repeat) {
+            isOpen(element) ? close() : open(element)
+        }
+    } else if (event.key === 'Escape' && isOpen(element)) {
+        onEscape(element, event)
     }
 }
 
-function onClick(event) {
-    const element = overlay()
+function isBackdrop(target) {
+    const element = cheatsheet()
 
-    if (!isOpen(element)) {
+    return (
+        isOpen(element) &&
+        element.contains(target) &&
+        target.closest(BACKDROP) === target
+    )
+}
+
+// Filament's older releases ignore a backdrop click while a text field has focus, which the filter
+// always has. A press that began inside the window is a text selection dragged out of it.
+function onClick(event) {
+    const legacy = legacyOverlay()
+
+    if (legacy !== null) {
+        onLegacyClick(legacy, event)
+    } else if (isBackdropPressed && isBackdrop(event.target)) {
+        close()
+    }
+}
+
+// Older Filament releases send no id and dispatch from the modal itself.
+function isFromCheatsheet(event, element) {
+    return event.target === element || event.detail?.id === CHEATSHEET_ID
+}
+
+function onModalOpened(event) {
+    const element = cheatsheet()
+
+    if (element === null) {
         return
     }
 
-    // The backdrop is the overlay root itself; a click on it (or the close button) dismisses.
-    if (
-        event.target === element ||
-        event.target.closest('[data-fsk-overlay-close]')
-    ) {
-        close(element)
+    if (isFromCheatsheet(event, element)) {
+        blockBackground(element)
+    } else if (isOpen(element)) {
+        // An action's modal can arrive after "?" was pressed. It opens underneath and takes focus, so
+        // Enter would confirm something the user cannot see.
+        lastFocused = null
+        close()
+    }
+}
+
+function onModalClosed(event) {
+    if (event.detail?.id !== CHEATSHEET_ID) {
+        return
+    }
+
+    releaseBackground()
+
+    // The modal's focus trap still holds focus during this event and lets go right after it.
+    const target = lastFocused
+    lastFocused = null
+    setTimeout(() => target?.focus?.({ preventScroll: true }), 0)
+}
+
+function onPointerPress(event) {
+    releaseUnlessOpen()
+    isBackdropPressed = isBackdrop(event.target)
+}
+
+function onNavigating() {
+    releaseBackground()
+    lastFocused = null
+}
+
+// A Livewire refresh puts back the server's markup, which hides no row and blocks nothing.
+export function refreshOverlay() {
+    const element = cheatsheet()
+
+    releaseUnlessOpen()
+
+    if (isOpen(element)) {
+        syncRows(element, filterText(element))
+        blockBackground(element)
     }
 }
 
 // Listeners live on the document so they survive Livewire navigation; the signal lets a newer
 // evaluation of the bundle take them down.
 export function initOverlay(signal, { onSingleKeysChange = () => {} } = {}) {
-    document.addEventListener('keydown', onKeydown, { signal })
-    document.addEventListener('click', onClick, { signal })
-    document.addEventListener(
-        'change',
-        (event) => {
-            if (!event.target?.closest?.(SINGLE_KEYS_SWITCH)) {
-                return
-            }
+    const listen = (type, listener) =>
+        document.addEventListener(type, listener, { signal })
 
-            setSingleKeysEnabled(event.target.checked)
-            onSingleKeysChange(event.target.checked)
-        },
-        { signal },
-    )
+    listen('keydown', onKeydown)
+    listen('mousedown', onPointerPress)
+    listen('click', onClick)
+    listen('x-modal-opened', onModalOpened)
+    listen('modal-closed', onModalClosed)
+    listen('livewire:navigating', onNavigating)
+    listen('input', (event) => {
+        if (event.target?.closest?.(FILTER)) {
+            syncRows(cheatsheet(), event.target.value)
+        }
+    })
+    listen('change', (event) => {
+        if (!event.target?.closest?.(SINGLE_KEYS_SWITCH)) {
+            return
+        }
+
+        setSingleKeysEnabled(event.target.checked)
+        onSingleKeysChange(event.target.checked)
+    })
 }

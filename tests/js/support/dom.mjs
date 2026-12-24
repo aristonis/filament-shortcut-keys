@@ -50,8 +50,7 @@ export function createElement(options = {}) {
         style: {},
         children: [],
         parent: null,
-        // Counters instead of spies: a test asserts "this row was clicked once", which is the
-        // behaviour, rather than asserting a call happened on some mock object.
+        // Counters, so a test can assert what the user would see: "this row was clicked once".
         clicks: 0,
         focusCalls: 0,
         scrollCalls: [],
@@ -106,6 +105,10 @@ export function createElement(options = {}) {
             }
         },
 
+        get parentElement() {
+            return this.parent
+        },
+
         querySelector(selector) {
             const registered = resolve(this.selectors, selector)
 
@@ -143,6 +146,19 @@ export function createElement(options = {}) {
 
         click() {
             this.clicks++
+        },
+        contains(other) {
+            let node = other
+
+            while (node) {
+                if (node === this) {
+                    return true
+                }
+
+                node = node.parent
+            }
+
+            return false
         },
         focus() {
             this.focusCalls++

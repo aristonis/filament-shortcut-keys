@@ -37,7 +37,11 @@ return [
 
     'overlay' => [
         'title' => 'Keyboard shortcuts',
+        // Used only by a cheatsheet view published in 1.2 or earlier.
         'close' => 'Close',
+        'filter_label' => 'Search shortcuts',
+        'filter_placeholder' => 'Search',
+        'no_matches' => 'No shortcuts match your search.',
         'full_reference' => 'View full reference',
         // Between the two keys of a sequence such as g then o.
         'then' => 'then',

@@ -16,7 +16,7 @@ beforeEach(function () {
 /** The cheatsheet markup the render hook appends after the keymap. */
 function renderedOverlay(string $html): string
 {
-    return substr($html, (int) strpos($html, 'id="filament-shortcut-keys-overlay"'));
+    return substr($html, (int) strpos($html, 'id="filament-shortcut-keys-cheatsheet"'));
 }
 
 it('gives a relation manager table the table keys and the registered row actions', function () {

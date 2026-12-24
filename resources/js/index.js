@@ -3,13 +3,12 @@ import { handlers as baseHandlers } from './handlers.js'
 import { paintHints } from './hints.js'
 import { readKeymap } from './keymap.js'
 import { isAwaitingResponse, settle } from './inflight.js'
-import { initOverlay } from './overlay.js'
+import { initOverlay, refreshOverlay } from './overlay.js'
 import { singleKeysEnabled } from './preferences.js'
 import { createTableHandler } from './table.js'
 
 // The keydown listener is attached once to the document, which survives Livewire's SPA navigation.
-// Only the keymap it reads changes per page, so on each navigation we just re-read the freshly
-// injected map instead of rebinding the listener.
+// Only the keymap it reads changes per page.
 let currentGroups = []
 
 const tableHandler = createTableHandler()
@@ -49,6 +48,7 @@ function onMorphed(signal) {
         morphRepaintQueued = false
         currentGroups = readKeymap()
         repaint()
+        refreshOverlay()
     })
 }
 
@@ -96,7 +96,7 @@ function start(signal) {
 
 // Each evaluation of the bundle retires the one before it through a handle on window. A page that
 // ends up with the script twice keeps one set of listeners, and an upgraded bundle loaded mid-session
-// runs its own code instead of standing down for the old one.
+// takes over from the old one.
 const INSTANCE_KEY = '__filamentShortcutKeys'
 
 function claimKeyboard() {

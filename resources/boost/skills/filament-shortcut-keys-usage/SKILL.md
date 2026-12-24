@@ -69,7 +69,8 @@ modal or a confirmation. An action that runs on the click itself gets none; pin 
 cheatsheet; the choice is kept per browser.
 
 `Shift` + `/` opens a cheatsheet of what is active on the current page, and a full listing of the
-panel-wide shortcuts gets its own sidebar page.
+panel-wide shortcuts gets its own sidebar page. The cheatsheet is a Filament modal, so it follows the
+panel's theme, and typing in it filters the shortcuts by label.
 
 Shortcuts that map to one stable element also carry a small key badge on that element: navigation
 links, header actions and custom bindings. Table keys and row actions do not, because a table key has

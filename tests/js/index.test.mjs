@@ -68,7 +68,7 @@ describe('index entry', () => {
 
     it('hands the keyboard to the newest evaluation of the bundle', async () => {
         // An upgraded bundle loaded mid-session must run its own code, so each evaluation retires
-        // the one before it through the shared window handle rather than standing down.
+        // the one before it through the shared window handle.
         const document = installDocument({
             elementsById: {
                 'filament-shortcut-keys-map': createElement({
@@ -139,9 +139,52 @@ describe('index entry', () => {
         assert.equal(exportButton.children.length, 1)
     })
 
+    it('puts the open cheatsheet back as it was after Livewire re-renders the page', async () => {
+        const users = createElement({
+            selectors: {
+                '[data-fsk-label]': createElement({ textContent: 'Users' }),
+            },
+        })
+        const filter = createElement({ tagName: 'INPUT', type: 'search' })
+        filter.value = 'orders'
+        const cheatsheet = createElement({
+            selectors: {
+                '[data-fsk-filter]': filter,
+                '.fsk-group': createElement({
+                    selectors: { '.fsk-row': users },
+                }),
+            },
+        })
+        cheatsheet.classList.toggle('fi-modal-open', true)
+        installDocument({
+            elementsById: {
+                'filament-shortcut-keys-map': createElement({
+                    textContent: JSON.stringify(KEYMAP),
+                }),
+                'filament-shortcut-keys-cheatsheet': cheatsheet,
+            },
+        })
+        const hooks = {}
+        installWindow({
+            Livewire: {
+                hook: (name, callback) => {
+                    ;(hooks[name] ??= []).push(callback)
+                },
+            },
+        })
+
+        await loadEntry()
+        for (const callback of hooks.morphed ?? []) {
+            callback({})
+        }
+        await Promise.resolve()
+
+        assert.equal(users.hasAttribute('hidden'), true)
+    })
+
     it('keeps every other shortcut working when one custom selector is not valid CSS', async () => {
-        // Custom selectors come from an admin form that checks only their shape. A broken one threw
-        // while painting badges on start, before the navigation and Livewire listeners attached.
+        // Custom selectors come from an admin form that checks only their shape. Badges are
+        // painted before the navigation and Livewire listeners attach, so an error there stops both.
         const exportButton = createElement({ tagName: 'BUTTON' })
         const keymap = createElement({
             textContent: JSON.stringify([

@@ -7,6 +7,33 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- The `?` cheatsheet has a filter box. Type to keep only the shortcuts whose label contains the text,
+  ignoring case and accents. The first `Esc` clears the text, the second closes the cheatsheet.
+
+### Changed
+
+- The cheatsheet opens in Filament's own modal, so it follows the panel's colours, font and dark mode.
+  Its element id is now `filament-shortcut-keys-cheatsheet`; custom CSS that targets
+  `filament-shortcut-keys-overlay` needs the new id. Run `php artisan filament:assets` after updating,
+  unless Composer already runs `filament:upgrade`: the old script does not open the new cheatsheet.
+- The page behind the open cheatsheet is `inert`: the mouse and a screen reader's browse mode no longer
+  reach it.
+
+### Deprecated
+
+- A cheatsheet view published in 1.2 or earlier
+  (`resources/views/vendor/filament-shortcut-keys/overlay.blade.php`). It keeps working, without the
+  panel's theme and the filter box, and support for it may be removed in a later release. To move,
+  delete the file and run `php artisan view:clear`; see
+  [Upgrading](https://aristonis.org/open-source/filament-shortcut-keys/docs) in the docs.
+
+### Fixed
+
+- The first group in the cheatsheet no longer has extra space above it when the group before it is
+  hidden.
+
 ## [1.2.2] - 2026-12-24
 
 ### Fixed

@@ -1,4 +1,5 @@
 import {
+    isComposing,
     eventModifier,
     isControlActivation,
     isInKeyboardOwner,
@@ -32,13 +33,6 @@ function groupByHandler(groups) {
     }
 
     return byHandler
-}
-
-// Safari ends composition before the final keydown, which then only carries this legacy code.
-const IME_PROCESS_KEY_CODE = 229
-
-function isComposing(event) {
-    return event.isComposing || event.keyCode === IME_PROCESS_KEY_CODE
 }
 
 // How long a pressed leader waits for its letter before the keyboard goes back to normal.
