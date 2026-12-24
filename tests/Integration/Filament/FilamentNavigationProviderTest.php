@@ -11,6 +11,7 @@ use Aristonis\FilamentShortcutKeys\Tests\Support\Pages\UsageReport;
 use Aristonis\FilamentShortcutKeys\Tests\Support\Resources\OrderResource;
 use Aristonis\FilamentShortcutKeys\Tests\Support\Resources\UserResource;
 use Filament\Pages\Dashboard;
+use Illuminate\Support\Facades\Lang;
 
 it('adapts the admin panel resources and pages into navigation items in sidebar order', function () {
     $provider = new FilamentNavigationProvider;
@@ -38,7 +39,6 @@ it('adapts the admin panel resources and pages into navigation items in sidebar 
 it('builds a url for both resources (getIndexUrl) and pages (getUrl)', function () {
     $items = (new FilamentNavigationProvider)->items('admin');
 
-    // Every nav item resolves a non-empty url; pages and resources use different Filament methods.
     expect($items)->each(fn ($item) => $item->url->toBeString()->not->toBeEmpty());
 });
 
@@ -62,8 +62,8 @@ it('appends hidden pages after every visible item when the config includes them'
 
     $keys = array_map(fn (NavItem $item) => $item->structureKey, (new FilamentNavigationProvider)->items('admin'));
 
-    // Daily usage is hidden too, but its route needs a parameter, so it is skipped rather than
-    // failing the whole list. Audit log is hidden from a guest.
+    // Daily usage is hidden too, but its route needs a parameter, so a key has nothing to open.
+    // Audit log is hidden from a guest.
     expect(array_slice($keys, 0, 5))->toBe([Dashboard::class, UserResource::class, OrderResource::class, ShortcutReference::class, ManageShortcuts::class])
         ->and(array_slice($keys, 5))->toBe([UsageReport::class, AuditLog::class])
         ->and($keys)->not->toContain(DailyUsage::class);
@@ -84,6 +84,15 @@ it('changes the version token when hidden pages are included', function () {
     $before = (new FilamentNavigationProvider)->versionToken('admin');
 
     config()->set('shortcut-keys.navigation.include_hidden', true);
+
+    expect((new FilamentNavigationProvider)->versionToken('admin'))->not->toBe($before);
+});
+
+it('changes the version token when the english name behind a letter changes', function () {
+    app()->setLocale('ar');
+    $before = (new FilamentNavigationProvider)->versionToken('admin');
+
+    Lang::addLines(['shortcut-keys.nav_label' => 'Hotkeys'], 'en', 'filament-shortcut-keys');
 
     expect((new FilamentNavigationProvider)->versionToken('admin'))->not->toBe($before);
 });

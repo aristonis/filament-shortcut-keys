@@ -19,7 +19,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - In a language whose script has no `a` to `z`, the plugin's own two pages take their letter from their
   English name, so they keep `K` and `M` when those are free. Before, a translated name in such a script
-  took the first free letter and could move the letter of another page.
+  took the first free letter and could move the letter of another page. If you had translated those two
+  names yourself, the automatic letters of other pages can change once; to keep one, set its `letter`
+  under `overlay` in the config.
 - The cheatsheet opens in Filament's own modal, so it follows the panel's colours, font and dark mode.
   Its element id is now `filament-shortcut-keys-cheatsheet`; custom CSS that targets
   `filament-shortcut-keys-overlay` needs the new id. Run `php artisan filament:assets` after updating,
