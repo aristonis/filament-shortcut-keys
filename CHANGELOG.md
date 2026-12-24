@@ -42,6 +42,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - In a right-to-left panel, a key combination in the cheatsheet and on the **Keyboard shortcuts** page
   now reads `Alt` `Shift` `D`. Before, the keys were shown in reverse. A cheatsheet or page view you
   published keeps the old order until you publish it again.
+- When the **Manage shortcuts** page refuses a change, the message is translated and says what to do.
+  Before, it was always in English and written for developers.
 - On older Filament releases, the buttons at the top of the **Manage shortcuts** page no longer run off
   the screen. They wrap onto a new line, as they do in current Filament releases.
 - The first group in the cheatsheet no longer has extra space above it when the group before it is

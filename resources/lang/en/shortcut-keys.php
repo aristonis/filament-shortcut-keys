@@ -68,6 +68,8 @@ return [
         'set_default_confirm' => 'I understand every admin without a map of their own switches to this preset.',
         'saved' => 'Saved.',
         'failed' => 'Something went wrong. Please try again.',
+        'not_allowed' => 'You are not allowed to change these shortcuts.',
+        'invalid_destination' => 'That destination is not valid. Enter a page path that starts with one /, such as /admin/orders, or a CSS selector for an element on the page.',
         'map_custom' => 'Your customizations',
         'map_default' => 'Default preset',
         'map_preset' => 'Preset :number',

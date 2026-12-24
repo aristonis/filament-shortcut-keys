@@ -68,6 +68,9 @@ return [
         'set_default_confirm' => 'أعلم أن كل مشرف ليست لديه مجموعة خاصة به سينتقل إلى هذه المجموعة.',
         'saved' => 'تم الحفظ.',
         'failed' => 'حدث خطأ ما. حاول مرة أخرى.',
+        'not_allowed' => 'ليست لديك صلاحية لتغيير هذه الاختصارات.',
+        // The left-to-right mark keeps the first slash of the example path on its left side.
+        'invalid_destination' => "الوجهة غير صالحة. اكتب مسار صفحة يبدأ بعلامة / واحدة، مثل \u{200E}/admin/orders، أو محدّد CSS لعنصر في الصفحة.",
         'map_custom' => 'اختصاراتك الخاصة',
         'map_default' => 'المجموعة الافتراضية',
         'map_preset' => 'المجموعة المشتركة :number',

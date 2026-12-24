@@ -1,6 +1,11 @@
 <?php
 
 use Aristonis\FilamentShortcutKeys\Core\Contracts\NavigationProvider;
+use Aristonis\FilamentShortcutKeys\Core\Contracts\SystemMapAuthor;
+use Aristonis\FilamentShortcutKeys\Exceptions\AuthoringDeniedException;
+use Aristonis\FilamentShortcutKeys\Exceptions\ConfirmationRequiredException;
+use Aristonis\FilamentShortcutKeys\Exceptions\EditingLockedException;
+use Aristonis\FilamentShortcutKeys\Exceptions\ShortcutKeysException;
 use Aristonis\FilamentShortcutKeys\Filament\Pages\ManageShortcuts;
 use Aristonis\FilamentShortcutKeys\Filament\Pages\ShortcutReference;
 use Aristonis\FilamentShortcutKeys\Tests\Support\Factories\ShortcutMapFactory;
@@ -9,9 +14,8 @@ use Illuminate\Support\Facades\Lang;
 use Livewire\Livewire;
 
 /**
- * Translatability is proven against a locale registered here rather than a shipped one, so a string
- * that is hardcoded cannot pass by matching a translation. A host publishing the files gets a panel
- * fully in their own language.
+ * The locale is registered here and its texts are unlike any shipped one, so a hardcoded string cannot
+ * pass by matching a translation.
  */
 beforeEach(function () {
     Lang::addLines([
@@ -77,8 +81,8 @@ it('labels every edit form field in the active locale', function (string $action
 })->with(['changeActiveMap', 'remap', 'disable', 'reset', 'addCustomBinding', 'clonePreset', 'editPreset']);
 
 it('mirrors the pagination arrows in the injected keymap for a right-to-left panel', function () {
-    // Direction comes from Filament's own translations, not this package's, so any RTL locale gets
-    // mirrored arrows, including one this package has no copy for.
+    // Direction comes from Filament's own translations, so a locale this package has no copy for is
+    // mirrored too.
     app()->setLocale('ar');
 
     $html = (string) $this->get('/admin/orders')->assertOk()->getContent();
@@ -166,4 +170,33 @@ it('lets a sequence follow the direction, so the translated word between the key
 })->with([
     'cheatsheet' => ['/admin', 'fsk-keys'],
     'reference page' => ['/admin/shortcut-reference', 'fsk-ref-combo'],
+]);
+
+it('explains a refused destination in the active locale', function (string $locale, string $message) {
+    app()->setLocale($locale);
+    config()->set('shortcut-keys.customization', 'personal');
+    Filament::setCurrentPanel('admin');
+
+    Livewire::test(ManageShortcuts::class)
+        ->callAction('addCustomBinding', ['name' => 'orders', 'letter' => 'o', 'kind' => 'route', 'value' => 'admin/orders'])
+        ->assertNotified($message);
+})->with([
+    'english' => ['en', 'That destination is not valid. Enter a page path that starts with one /, such as /admin/orders, or a CSS selector for an element on the page.'],
+    'arabic' => ['ar', "الوجهة غير صالحة. اكتب مسار صفحة يبدأ بعلامة / واحدة، مثل \u{200E}/admin/orders، أو محدّد CSS لعنصر في الصفحة."],
+]);
+
+it('never shows the text of an exception on the manage page', function (ShortcutKeysException $refusal, string $message) {
+    app()->setLocale('ar');
+    config()->set('shortcut-keys.customization', 'locked');
+    config()->set('shortcut-keys.authorize', fn () => true);
+    Filament::setCurrentPanel('admin');
+    $this->mock(SystemMapAuthor::class)->shouldReceive('createPreset')->andThrow($refusal);
+
+    Livewire::test(ManageShortcuts::class)
+        ->callAction('createPreset')
+        ->assertNotified($message);
+})->with([
+    'authoring denied' => [fn () => AuthoringDeniedException::forPanel('admin'), 'ليست لديك صلاحية لتغيير هذه الاختصارات.'],
+    'editing locked' => [fn () => EditingLockedException::forPanel('admin'), 'ليست لديك صلاحية لتغيير هذه الاختصارات.'],
+    'any other refusal' => [fn () => ConfirmationRequiredException::forSystemMap(1), 'حدث خطأ ما. حاول مرة أخرى.'],
 ]);

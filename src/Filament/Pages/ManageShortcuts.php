@@ -15,6 +15,9 @@ use Aristonis\FilamentShortcutKeys\Core\Enums\CustomizationMode;
 use Aristonis\FilamentShortcutKeys\Core\Enums\MapType;
 use Aristonis\FilamentShortcutKeys\Core\ValueObjects\MapEntryEdit;
 use Aristonis\FilamentShortcutKeys\Core\ValueObjects\MapSummary;
+use Aristonis\FilamentShortcutKeys\Exceptions\AuthoringDeniedException;
+use Aristonis\FilamentShortcutKeys\Exceptions\EditingLockedException;
+use Aristonis\FilamentShortcutKeys\Exceptions\InvalidCustomBindingException;
 use Aristonis\FilamentShortcutKeys\Exceptions\ShortcutKeysException;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -260,12 +263,25 @@ final class ManageShortcuts extends Page
             $this->mapSummaries = null;
             Notification::make()->title(trans('filament-shortcut-keys::shortcut-keys.manage.saved'))->success()->send();
         } catch (ShortcutKeysException $exception) {
-            Notification::make()->title($exception->getMessage())->danger()->send();
+            Notification::make()->title($this->refusalMessage($exception))->danger()->send();
         } catch (ModelNotFoundException | QueryException) {
-            // A scope guard (a tampered or stale map id) or a concurrent selection race surfaces
-            // here; show a generic failure rather than leaking a framework message or a 500.
+            // A tampered or stale map id, or two selections saved at the same moment, ends up here.
+            // The framework's message can hold a query, so the admin sees only the generic text.
             Notification::make()->title(trans('filament-shortcut-keys::shortcut-keys.manage.failed'))->danger()->send();
         }
+    }
+
+    /** Exception messages are English and written for developers, so an admin is shown a translated text. */
+    private function refusalMessage(ShortcutKeysException $exception): string
+    {
+        $key = match (true) {
+            $exception instanceof InvalidCustomBindingException => 'invalid_destination',
+            $exception instanceof AuthoringDeniedException,
+            $exception instanceof EditingLockedException => 'not_allowed',
+            default => 'failed',
+        };
+
+        return trans("filament-shortcut-keys::shortcut-keys.manage.$key");
     }
 
     private function editor(): EditUserMap
