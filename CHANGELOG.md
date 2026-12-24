@@ -7,6 +7,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.2.2] - 2026-12-24
+
 ### Fixed
 
 - A header action that posts to its url (`->postToUrl()`) now submits its form from the shortcut, with
@@ -191,7 +193,8 @@ MySQL 8 and PostgreSQL 16 on every push, and on Laravel 12 and 13.
 - **Custom bindings are managed from code, not the page.** The manage page can add or replace one but
   not remove or disable it.
 
-[Unreleased]: https://github.com/aristonis/filament-shortcut-keys/compare/v1.2.1...HEAD
+[Unreleased]: https://github.com/aristonis/filament-shortcut-keys/compare/v1.2.2...HEAD
+[1.2.2]: https://github.com/aristonis/filament-shortcut-keys/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/aristonis/filament-shortcut-keys/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/aristonis/filament-shortcut-keys/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/aristonis/filament-shortcut-keys/compare/v1.0.0...v1.1.0
