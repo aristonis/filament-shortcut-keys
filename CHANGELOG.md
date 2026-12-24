@@ -11,9 +11,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - The `?` cheatsheet has a filter box. Type to keep only the shortcuts whose label contains the text,
   ignoring case and accents. The first `Esc` clears the text, the second closes the cheatsheet.
+- Arabic translations. A panel running in `ar` shows the cheatsheet, the **Keyboard shortcuts** page and
+  the **Manage shortcuts** page in Arabic. Key names such as `Ctrl` stay as they are. If you published
+  your own `ar` file, it still wins, and a key it lacks now falls back to Arabic instead of English.
 
 ### Changed
 
+- In a language whose script has no `a` to `z`, the plugin's own two pages take their letter from their
+  English name, so they keep `K` and `M` when those are free. Before, a translated name in such a script
+  took the first free letter and could move the letter of another page.
 - The cheatsheet opens in Filament's own modal, so it follows the panel's colours, font and dark mode.
   Its element id is now `filament-shortcut-keys-cheatsheet`; custom CSS that targets
   `filament-shortcut-keys-overlay` needs the new id. Run `php artisan filament:assets` after updating,
@@ -31,6 +37,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- In a right-to-left panel, a key combination in the cheatsheet and on the **Keyboard shortcuts** page
+  now reads `Alt` `Shift` `D`. Before, the keys were shown in reverse. A cheatsheet or page view you
+  published keeps the old order until you publish it again.
 - On older Filament releases, the buttons at the top of the **Manage shortcuts** page no longer run off
   the screen. They wrap onto a new line, as they do in current Filament releases.
 - The first group in the cheatsheet no longer has extra space above it when the group before it is

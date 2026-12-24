@@ -140,6 +140,10 @@ feel backwards, check the panel's direction rather than the plugin: it reads Fil
 
 Row-movement arrows are **not** mirrored — up is up in any direction.
 
+A combination such as `Alt` `Shift` `D` is always written left to right. A `g` sequence follows the
+panel, so in Arabic `g` is on the right. If combinations show in reverse, the app has its own published
+copy of the view under `resources/views/vendor/filament-shortcut-keys`; it needs publishing again.
+
 ## 8. The key works but shows no badge
 
 Only shortcuts that map to one stable element get a badge: navigation links, header actions and

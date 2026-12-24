@@ -4,6 +4,8 @@ namespace Aristonis\FilamentShortcutKeys\Filament;
 
 use Aristonis\FilamentShortcutKeys\Core\Contracts\NavigationProvider;
 use Aristonis\FilamentShortcutKeys\Core\ValueObjects\NavItem;
+use Aristonis\FilamentShortcutKeys\Filament\Pages\ManageShortcuts;
+use Aristonis\FilamentShortcutKeys\Filament\Pages\ShortcutReference;
 use Filament\Facades\Filament;
 use Filament\Resources\Resource;
 use Illuminate\Routing\Exceptions\UrlGenerationException;
@@ -12,6 +14,12 @@ use LogicException;
 
 final class FilamentNavigationProvider implements NavigationProvider
 {
+    /** @var array<class-string, string> translation keys of the names of the plugin's own pages */
+    private const OWN_PAGE_NAMES = [
+        ShortcutReference::class => 'filament-shortcut-keys::shortcut-keys.nav_label',
+        ManageShortcuts::class => 'filament-shortcut-keys::shortcut-keys.manage.nav_label',
+    ];
+
     /** @var array<string, NavItem[]> */
     private array $items = [];
 
@@ -32,7 +40,7 @@ final class FilamentNavigationProvider implements NavigationProvider
     private function itemFor(string $target): ?NavItem
     {
         try {
-            return new NavItem($target, $target::getNavigationLabel(), $this->urlFor($target));
+            return new NavItem($target, $target::getNavigationLabel(), $this->urlFor($target), $this->letterHintFor($target));
         } catch (UrlGenerationException | LogicException $e) {
             Log::warning("Shortcut keys: [{$target}] gets no navigation key because its URL cannot be built without parameters.", ['exception' => $e->getMessage()]);
 
@@ -40,11 +48,26 @@ final class FilamentNavigationProvider implements NavigationProvider
         }
     }
 
+    /**
+     * A name in another script gives no letter, and the first free ones it would fall back to can belong
+     * to the host's pages. The plugin's own pages take theirs from the English name in that case.
+     */
+    private function letterHintFor(string $target): ?string
+    {
+        $name = self::OWN_PAGE_NAMES[$target] ?? null;
+
+        if ($name === null || preg_match('/[a-z]/i', $target::getNavigationLabel()) === 1) {
+            return null;
+        }
+
+        return trans($name, [], 'en');
+    }
+
     public function versionToken(string $panelId): string
     {
-        // Letters follow this order, so hashing the ordered labels covers every input that moves one:
-        // sorts, groups, sidebar visibility and the include_hidden option.
-        $data = array_map(fn ($t) => [$t, $t::getNavigationLabel()], $this->targets($panelId));
+        // Letters follow this order, so hashing the ordered labels and hints covers every input that moves
+        // one: sorts, groups, sidebar visibility and the include_hidden option.
+        $data = array_map(fn ($t) => [$t, $t::getNavigationLabel(), $this->letterHintFor($t)], $this->targets($panelId));
 
         return hash('xxh128', json_encode($data));
     }

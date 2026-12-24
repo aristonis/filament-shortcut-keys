@@ -32,7 +32,7 @@ final class NavigationSet implements ShortcutSet
             fn (NavItem $item) => new ShortcutBinding(
                 new ShortcutTarget('navigation', $item->structureKey),
                 null,
-                letterHint: $item->label,
+                letterHint: $item->letterHint ?? $item->label,
             ),
             $navigationProvider->items($panelId)
         );

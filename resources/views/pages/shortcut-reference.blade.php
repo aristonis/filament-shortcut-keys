@@ -12,12 +12,13 @@
         .fsk-ref-table tbody tr + tr td:where(.dark, .dark *) { border-top-color: rgb(255 255 255 / .1); }
         .fsk-ref-keys { text-align: end; white-space: nowrap; padding-inline-start: calc(var(--spacing) * 4); }
         .fsk-ref-key {
-            display: inline-block; margin-inline-start: calc(var(--spacing) * 1); padding: .125rem .375rem;
+            display: inline-block; padding: .125rem .375rem;
             border: 1px solid var(--gray-300); border-radius: var(--radius-md); background: var(--gray-50);
             color: var(--gray-700); font-family: var(--font-mono); font-size: var(--text-xs); line-height: 1rem;
         }
         .fsk-ref-key:where(.dark, .dark *) { border-color: rgb(255 255 255 / .2); background: rgb(255 255 255 / .05); color: var(--gray-200); }
-        .fsk-ref-then { margin-inline-start: calc(var(--spacing) * 1); font-size: var(--text-xs); color: var(--gray-500); }
+        .fsk-ref-combo > * + * { margin-inline-start: calc(var(--spacing) * 1); }
+        .fsk-ref-then { font-size: var(--text-xs); color: var(--gray-500); }
         .fsk-ref-then:where(.dark, .dark *) { color: var(--gray-400); }
         .fsk-ref-note { font-size: var(--text-sm); color: var(--gray-500); }
         .fsk-ref-note:where(.dark, .dark *) { color: var(--gray-400); }
@@ -42,12 +43,16 @@
                         <tr>
                             <td>{{ $row['label'] }}</td>
                             <td class="fsk-ref-keys">
-                                @foreach ($row['keys'] as $key)
-                                    @if ($row['sequence'] && ! $loop->first)
-                                        <span class="fsk-ref-then">{{ trans('filament-shortcut-keys::shortcut-keys.overlay.then') }}</span>
-                                    @endif
-                                    <kbd class="fsk-ref-key">{{ $key }}</kbd>
-                                @endforeach
+                                {{-- A held combination reads left to right in every language. A sequence has a
+                                    translated word between its keys, so it follows the page. --}}
+                                <span class="fsk-ref-combo" @unless ($row['sequence']) dir="ltr" @endunless>
+                                    @foreach ($row['keys'] as $key)
+                                        @if ($row['sequence'] && ! $loop->first)
+                                            <span class="fsk-ref-then">{{ trans('filament-shortcut-keys::shortcut-keys.overlay.then') }}</span>
+                                        @endif
+                                        <kbd class="fsk-ref-key">{{ $key }}</kbd>
+                                    @endforeach
+                                </span>
                             </td>
                         </tr>
                     @endforeach

@@ -1,5 +1,6 @@
 <?php
 
+use Aristonis\FilamentShortcutKeys\Core\Contracts\NavigationProvider;
 use Aristonis\FilamentShortcutKeys\Filament\Pages\ManageShortcuts;
 use Aristonis\FilamentShortcutKeys\Filament\Pages\ShortcutReference;
 use Aristonis\FilamentShortcutKeys\Tests\Support\Factories\ShortcutMapFactory;
@@ -8,9 +9,9 @@ use Illuminate\Support\Facades\Lang;
 use Livewire\Livewire;
 
 /**
- * The package ships English only, so translatability is proven against a locale registered here
- * rather than against a second shipped language. That is the property worth guarding: no copy is
- * hardcoded, so a host publishing the files gets a panel fully in their own language.
+ * Translatability is proven against a locale registered here rather than a shipped one, so a string
+ * that is hardcoded cannot pass by matching a translation. A host publishing the files gets a panel
+ * fully in their own language.
  */
 beforeEach(function () {
     Lang::addLines([
@@ -69,16 +70,15 @@ it('labels every edit form field in the active locale', function (string $action
     expect($components)->not->toBeEmpty();
 
     foreach ($components as $component) {
-        // Every label must resolve through translations. Asserting only that it differs from
-        // Filament's humanized fallback is not enough: several English labels ("Letter", "Name")
-        // are identical to it, so a missing trans() call would read as correct.
+        // Several English labels ("Letter", "Name") equal the ones Filament derives from the field
+        // name, so only the marker proves that a label came from the translations.
         expect($component->getLabel())->toStartWith('ZZ ');
     }
 })->with(['changeActiveMap', 'remap', 'disable', 'reset', 'addCustomBinding', 'clonePreset', 'editPreset']);
 
 it('mirrors the pagination arrows in the injected keymap for a right-to-left panel', function () {
-    // Direction comes from Filament's own translations, not this package's, so an RTL host gets
-    // mirrored arrows even though only English copy ships here.
+    // Direction comes from Filament's own translations, not this package's, so any RTL locale gets
+    // mirrored arrows, including one this package has no copy for.
     app()->setLocale('ar');
 
     $html = (string) $this->get('/admin/orders')->assertOk()->getContent();
@@ -90,3 +90,80 @@ it('mirrors the pagination arrows in the injected keymap for a right-to-left pan
         ->and($codes['table:page-next'])->toBe('ArrowLeft')
         ->and($codes['table:page-prev'])->toBe('ArrowRight');
 });
+
+/** @return array<string, string> the letter of each navigation target in the injected keymap */
+function navigationLetters(string $html): array
+{
+    $navigation = collect(injectedKeymap($html))->firstWhere('set', 'navigation');
+
+    return collect($navigation['bindings'])->pluck('code', 'target')->all();
+}
+
+/** Livewire wraps every Blade conditional in comment markers, which are not part of what users see. */
+function visibleMarkup(string $html): string
+{
+    return preg_replace('/<!--.*?-->/s', '', $html);
+}
+
+it('serves the shortcut screens in Arabic', function () {
+    app()->setLocale('ar');
+    config()->set('shortcut-keys.customization', 'personal');
+
+    $this->get(ShortcutReference::getUrl())
+        ->assertOk()
+        ->assertSee('اختصارات لوحة المفاتيح')
+        ->assertDontSee('Keyboard shortcuts')
+        ->assertDontSee('Search shortcuts');
+
+    $this->get(ManageShortcuts::getUrl())
+        ->assertOk()
+        ->assertSee('إدارة الاختصارات')
+        ->assertDontSee('Available maps');
+});
+
+it('keeps the letters of its own pages when their names have no latin letter', function () {
+    app()->setLocale('en');
+    $english = navigationLetters((string) $this->get('/admin')->assertOk()->getContent());
+
+    // The provider keeps one list per request, and the test shares one container across both.
+    app()->forgetInstance(NavigationProvider::class);
+    app()->setLocale('ar');
+    $arabic = navigationLetters((string) $this->get('/admin')->assertOk()->getContent());
+
+    $own = ['navigation:' . ShortcutReference::class, 'navigation:' . ManageShortcuts::class];
+
+    expect($arabic)->toHaveKeys($own)
+        ->and(array_intersect_key($arabic, array_flip($own)))
+        ->toBe(array_intersect_key($english, array_flip($own)));
+});
+
+it('takes the letter of its own pages from a translated name that has latin letters', function () {
+    Lang::addLines(['shortcut-keys.nav_label' => 'Zzz'], 'zz', 'filament-shortcut-keys');
+
+    $letters = navigationLetters((string) $this->get('/admin')->assertOk()->getContent());
+
+    expect($letters['navigation:' . ShortcutReference::class])->toBe('KeyZ');
+});
+
+it('writes a held combination left to right in every direction', function (string $path, string $row) {
+    config()->set('shortcut-keys.modifiers.navigation', ['alt', 'shift']);
+    app()->setLocale('ar');
+
+    $html = visibleMarkup((string) $this->get($path)->assertOk()->getContent());
+
+    expect($html)->toMatch('#<span class="' . $row . '"\s+dir="ltr"\s*>\s*<kbd[^>]*>Alt</kbd>\s*<kbd[^>]*>Shift</kbd>\s*<kbd[^>]*>[A-Z]</kbd>\s*</span>#');
+})->with([
+    'cheatsheet' => ['/admin', 'fsk-keys'],
+    'reference page' => ['/admin/shortcut-reference', 'fsk-ref-combo'],
+]);
+
+it('lets a sequence follow the direction, so the translated word between the keys reads in order', function (string $path, string $row) {
+    app()->setLocale('ar');
+
+    $html = visibleMarkup((string) $this->get($path)->assertOk()->getContent());
+
+    expect($html)->toMatch('#<span class="' . $row . '"\s*>\s*<kbd[^>]*>g</kbd>\s*<span[^>]*>ثم</span>\s*<kbd[^>]*>[a-z]</kbd>\s*</span>#');
+})->with([
+    'cheatsheet' => ['/admin', 'fsk-keys'],
+    'reference page' => ['/admin/shortcut-reference', 'fsk-ref-combo'],
+]);

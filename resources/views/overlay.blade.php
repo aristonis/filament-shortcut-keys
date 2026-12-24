@@ -19,12 +19,13 @@
     .fsk-row:where(.dark, .dark *) { color: var(--gray-300); }
     .fsk-keys { flex-shrink: 0; white-space: nowrap; }
     .fsk-keys kbd {
-        display: inline-block; margin-inline-start: calc(var(--spacing) * 1); padding: .125rem .375rem;
+        display: inline-block; padding: .125rem .375rem;
         border: 1px solid var(--gray-300); border-radius: var(--radius-md); background: var(--gray-50);
         color: var(--gray-700); font-family: var(--font-mono); font-size: var(--text-xs); line-height: 1rem;
     }
     .fsk-keys kbd:where(.dark, .dark *) { border-color: rgb(255 255 255 / .2); background: rgb(255 255 255 / .05); color: var(--gray-200); }
-    .fsk-then { margin-inline-start: calc(var(--spacing) * 1); font-size: var(--text-xs); color: var(--gray-500); }
+    .fsk-keys > * + * { margin-inline-start: calc(var(--spacing) * 1); }
+    .fsk-then { font-size: var(--text-xs); color: var(--gray-500); }
     .fsk-then:where(.dark, .dark *) { color: var(--gray-400); }
     .fsk-note { font-size: var(--text-sm); line-height: 1.25rem; color: var(--gray-500); }
     .fsk-note:where(.dark, .dark *) { color: var(--gray-400); }
@@ -80,7 +81,9 @@
                     @foreach ($group['rows'] as $row)
                         <div class="fsk-row" @if ($row['presence'] ?? null) data-fsk-presence="{{ $row['presence'] }}" @endif>
                             <span data-fsk-label>{{ $row['label'] }}</span>
-                            <span class="fsk-keys">
+                            {{-- A held combination reads left to right in every language. A sequence has a translated
+                                word between its keys, so it follows the page. --}}
+                            <span class="fsk-keys" @unless ($row['sequence']) dir="ltr" @endunless>
                                 @foreach ($row['keys'] as $key)
                                     @if ($row['sequence'] && ! $loop->first)
                                         <span class="fsk-then">{{ trans('filament-shortcut-keys::shortcut-keys.overlay.then') }}</span>
