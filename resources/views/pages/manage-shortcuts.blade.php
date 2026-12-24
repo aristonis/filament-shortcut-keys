@@ -16,6 +16,13 @@
         .fsk-manage-badges { display: flex; flex-wrap: wrap; gap: calc(var(--spacing) * 1); }
         .fsk-manage-note { font-size: var(--text-sm); color: var(--gray-500); }
         .fsk-manage-note:where(.dark, .dark *) { color: var(--gray-400); }
+        /*
+            This page has up to nine header actions. Older Filament releases keep them on one line beside
+            the heading, which pushes the last ones off the screen. These are the rules newer releases
+            ship; drop them once the lowest supported release has them.
+        */
+        @media (width >= 40rem) { .fi-header { flex-wrap: wrap; } }
+        .fi-header > div, .fi-header-actions-ctn { max-width: 100%; }
     </style>
 
     <x-filament::section :heading="trans('filament-shortcut-keys::shortcut-keys.manage.your_maps')">

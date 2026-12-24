@@ -31,6 +31,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- On older Filament releases, the buttons at the top of the **Manage shortcuts** page no longer run off
+  the screen. They wrap onto a new line, as they do in current Filament releases.
 - The first group in the cheatsheet no longer has extra space above it when the group before it is
   hidden.
 
