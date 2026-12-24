@@ -115,6 +115,34 @@ it('emits header selectors that match the rendered controls', function () {
     }
 });
 
+it('points a header action that posts to its url at the one submit button Filament renders', function (string $name) {
+    $order = Order::create(['name' => 'Probe order']);
+
+    $rendered = Livewire::test(ViewOrder::class, ['record' => $order->getKey()]);
+    $target = orderTarget((new FilamentPageContextProvider($rendered->instance()))->actions(), $name);
+
+    expect($target->url)->toBeNull()
+        ->and($target->runsImmediately)->toBeTrue()
+        ->and(SelectorProbe::countMatches($rendered->html(), (string) $target->selector))->toBe(1);
+})->with([
+    'button, next to a disabled one with the same url' => 'resend',
+    'link' => 'remind',
+    'icon button' => 'invoiceAgain',
+    'badge' => 'dispute',
+]);
+
+it('leaves out actions that post to one url, since a key could submit the wrong one', function () {
+    $order = Order::create(['name' => 'Probe order']);
+
+    $page = Livewire::test(ViewOrder::class, ['record' => $order->getKey()])->instance();
+    $names = collect((new FilamentPageContextProvider($page))->actions())->pluck('name')->all();
+
+    expect($names)->toContain('resend')
+        ->not->toContain('accept')
+        ->not->toContain('decline')
+        ->not->toContain('hold');   // its twin sits inside a group
+});
+
 it('emits row-action selectors that match both link and button controls', function () {
     Order::create(['name' => 'Probe order']);
 

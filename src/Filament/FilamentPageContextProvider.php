@@ -5,6 +5,7 @@ namespace Aristonis\FilamentShortcutKeys\Filament;
 use Aristonis\FilamentShortcutKeys\Core\Contracts\PageContextProvider;
 use Aristonis\FilamentShortcutKeys\Core\ValueObjects\ActionTarget;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Widgets\WidgetConfiguration;
 
@@ -32,6 +33,9 @@ final class FilamentPageContextProvider implements PageContextProvider
      * nothing, so a key on either would be dead in the cheatsheet and would take a letter from the
      * bare pool that a live action could have had. Row actions are left alone: their visibility
      * depends on the record, which is not known until the cursor lands on a row.
+     *
+     * Actions that post to one url are left out too. The url is all that identifies a rendered form, so
+     * a key on one of them could submit another.
      */
     public function actions(): array
     {
@@ -39,9 +43,13 @@ final class FilamentPageContextProvider implements PageContextProvider
             return $this->actions;
         }
 
+        $headerActions = $this->page->getCachedHeaderActions();
+        $sharedPostUrls = $this->sharedPostUrls($headerActions);
+
         $clickable = array_filter(
-            $this->page->getCachedHeaderActions(),
-            fn (object $action): bool => ! $action instanceof Action || ($action->isVisible() && ! $action->isDisabled()),
+            $headerActions,
+            fn (object $action): bool => ! $action instanceof Action
+                || ($this->isClickable($action) && ! in_array($this->postUrl($action), $sharedPostUrls, true)),
         );
 
         return $this->actions = $this->toTargets($clickable, fn (Action $action): ActionTarget => $this->toHeaderTarget($action));
@@ -92,20 +100,29 @@ final class FilamentPageContextProvider implements PageContextProvider
      * Filament gives Create, Edit and View a default url whenever the resource registers the matching
      * page, and an action with a url renders as a plain anchor with no wire:click — so keying on
      * wire:click alone leaves the most common header action on a resource unreachable. When a url is
-     * there the client navigates it directly, which needs no DOM lookup at all; only a modal action
-     * (no url) still has to be found and clicked.
+     * there the client navigates it directly, which needs no DOM lookup at all. A modal action (no url)
+     * and an action that posts to its url still have to be found and clicked.
      */
     private function toHeaderTarget(Action $action): ActionTarget
     {
-        $url = $action->getUrl();
+        $name = (string) $action->getName();
+        $label = (string) $action->getLabel();
+        $url = (string) $action->getUrl();
+
+        if (blank($url)) {
+            return new ActionTarget($name, $label, $this->livewireSelector($action), runsImmediately: ! $this->asksFirst($action));
+        }
+
+        // Filament submits the form on the click and ignores any confirmation the action asks for.
+        if ($action->shouldPostToUrl()) {
+            return new ActionTarget($name, $label, $this->postFormSelector($url), runsImmediately: true);
+        }
 
         return new ActionTarget(
-            (string) $action->getName(),
-            (string) $action->getLabel(),
-            filled($url) ? null : $this->livewireSelector($action),
-            filled($url) ? (string) $url : null,
-            ! filled($url) && ! $this->asksFirst($action),
-            filled($url) && $action->shouldOpenUrlInNewTab(),
+            $name,
+            $label,
+            url: $url,
+            opensInNewTab: $action->shouldOpenUrlInNewTab(),
         );
     }
 
@@ -179,6 +196,48 @@ final class FilamentPageContextProvider implements PageContextProvider
     private function asksFirst(Action $action): bool
     {
         return $action->isConfirmationRequired() || $action->shouldOpenModal();
+    }
+
+    private function isClickable(Action $action): bool
+    {
+        return $action->isVisible() && ! $action->isDisabled();
+    }
+
+    private function postUrl(Action $action): ?string
+    {
+        $url = (string) $action->getUrl();
+
+        return filled($url) && $action->shouldPostToUrl() ? $url : null;
+    }
+
+    /**
+     * Urls that more than one header action posts to. An action inside a group counts, since its form
+     * is on the page even while the dropdown is closed.
+     *
+     * @param  array<Action|ActionGroup>  $headerActions
+     * @return string[]
+     */
+    private function sharedPostUrls(array $headerActions): array
+    {
+        $urls = [];
+        foreach ($headerActions as $action) {
+            foreach ($action instanceof ActionGroup ? $action->getFlatActions() : [$action] as $candidate) {
+                $urls[] = $this->isClickable($candidate) ? $this->postUrl($candidate) : null;
+            }
+        }
+
+        $uses = array_count_values(array_filter($urls, fn (?string $url): bool => $url !== null));
+
+        return array_map(strval(...), array_keys(array_filter($uses, fn (int $count): bool => $count > 1)));
+    }
+
+    /**
+     * The submit button of the form Filament renders for an action that posts to its url. A disabled
+     * action renders the same form, so its button is ruled out.
+     */
+    private function postFormSelector(string $url): string
+    {
+        return 'form[method="post"][action="' . addcslashes($url, '"\\') . '"] button[type="submit"]:not([aria-disabled="true"])';
     }
 
     private function livewireSelector(Action $action): string

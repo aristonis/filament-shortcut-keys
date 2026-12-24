@@ -7,6 +7,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- A header action that posts to its url (`->postToUrl()`) now submits its form from the shortcut, with
+  the CSRF token, exactly as a click does. Before, the shortcut opened the url as a normal page. Since
+  the post runs at once, the action gets no automatic letter on bare keys; pin one in `overlay` to give
+  it a key. Actions that post to the same url get no key, since one could submit another's form.
+
 ## [1.2.1] - 2026-11-24
 
 ### Fixed

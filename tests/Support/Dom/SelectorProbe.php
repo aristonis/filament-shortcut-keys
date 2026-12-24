@@ -14,16 +14,26 @@ use InvalidArgumentException;
  * renders the control in a shape the selector cannot reach, which is exactly how link-shaped actions
  * (View, Edit, Create) stayed unreachable while the suite was green.
  *
- * Only the two attribute forms the package emits are supported — `[name*="value"]` and
- * `[name^="value"]`, with the CSS `\:` escape in the attribute name. Anything else throws rather than
- * silently reporting zero matches, so a typo in a test reads as a broken test, not a failing feature.
+ * Only the forms the package emits are supported: `[name*="value"]` and `[name^="value"]`, with the
+ * CSS `\:` escape in the attribute name, and the submit button of a form that posts to a url. Anything
+ * else throws rather than silently reporting zero matches, so a typo in a test reads as a broken test,
+ * not a failing feature.
  */
 final class SelectorProbe
 {
     private const PATTERN = '/^\[(?P<name>[A-Za-z0-9_\-\\\\:]+)(?P<operator>[*^])="(?P<value>.*)"\]$/';
 
+    private const POST_FORM_PATTERN = '/^form\[method="post"\]\[action="(?P<url>.*)"\] button\[type="submit"\](?P<enabled>:not\(\[aria-disabled="true"\]\))?$/';
+
     public static function countMatches(string $html, string $selector): int
     {
+        if (preg_match(self::POST_FORM_PATTERN, $selector, $form)) {
+            $query = sprintf('//form[@method="post"][@action=%s]//button[@type="submit"]', self::xpathLiteral(stripslashes($form['url'])))
+                . (isset($form['enabled']) ? '[not(@aria-disabled="true")]' : '');
+
+            return self::xpath($html)->query($query)?->count() ?? 0;
+        }
+
         if (! preg_match(self::PATTERN, $selector, $parts)) {
             throw new InvalidArgumentException("Unsupported selector for probing: {$selector}");
         }

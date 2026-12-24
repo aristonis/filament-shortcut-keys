@@ -25,3 +25,19 @@ it('leaves a same-tab header action url as a plain navigation', function () {
 
     expect($bindings['global:create']['activation'])->toBe(['kind' => 'navigate', 'url' => OrderResource::getUrl('create')]);
 });
+
+it('gives a header action that posts to its url no key of its own', function () {
+    $order = Order::create(['name' => 'Probe order']);
+
+    expect(globalBindingsAt($this, OrderResource::getUrl('view', ['record' => $order])))->not->toHaveKey('global:resend');
+});
+
+it('submits the form of a header action that posts to its url once a letter is pinned', function () {
+    config()->set('shortcut-keys.overlay', ['global:resend' => ['letter' => 'r']]);
+    $order = Order::create(['name' => 'Probe order']);
+
+    $activation = globalBindingsAt($this, OrderResource::getUrl('view', ['record' => $order]))['global:resend']['activation'];
+
+    expect($activation['kind'])->toBe('click')
+        ->and($activation['selector'])->toBe('form[method="post"][action="/resend/order?copy=1&note=\\"late\\""] button[type="submit"]:not([aria-disabled="true"])');
+});
