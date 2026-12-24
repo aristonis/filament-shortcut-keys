@@ -11,8 +11,8 @@ use Aristonis\FilamentShortcutKeys\Core\ValueObjects\ShortcutBinding;
 /**
  * Turns a resolved map into the JSON the browser needs. The pure map carries only keys and target
  * identities; the client also needs each group's handler and, per binding, how to fire it: navigate a
- * url, click a selector, or run a built-in table behaviour. Those are Filament concerns, so they are
- * resolved here from the same providers that fed discovery rather than inside the framework-agnostic core.
+ * url, click a selector, or run a built-in table behaviour. Those are Filament concerns and
+ * the core is framework-agnostic, so they are resolved here from the same providers that fed discovery.
  */
 final readonly class ClientMapSerializer
 {

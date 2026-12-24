@@ -134,7 +134,7 @@ final class FilamentPageContextProvider implements PageContextProvider
      *
      * wire:key is the only hook Filament puts on a record action in both shapes: it is emitted for any
      * action bound to a record in a table, anchor or button alike. The record hash is appended, so the
-     * match is on the `.actions.NAME.` segment rather than the whole value.
+     * match is on the `.actions.NAME.` segment.
      */
     private function toRowTarget(Action $action): ActionTarget
     {
@@ -163,8 +163,8 @@ final class FilamentPageContextProvider implements PageContextProvider
     }
 
     /**
-     * Header and footer widgets on any page, plus the dashboard's own. Each accessor is probed rather
-     * than assumed, so a page type that lacks one contributes nothing.
+     * Header and footer widgets on any page, plus the dashboard's own. Each accessor is probed,
+     * so a page type that lacks one contributes nothing.
      *
      * Filament 5 marks getVisibleFooterWidgets() and getVisibleWidgets() deprecated in favour of
      * getWidgetsSchemaComponents(). When they go, a widget table loses its keys; the dashboard test

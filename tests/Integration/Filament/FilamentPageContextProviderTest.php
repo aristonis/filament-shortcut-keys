@@ -28,14 +28,11 @@ it('reads header actions, table presence, and row actions from a table page', fu
 
     expect($provider)->toBeInstanceOf(PageContextProvider::class);
 
-    // Header actions → ActionTarget[], includes the page's 'export' action.
     expect($provider->actions())->each->toBeInstanceOf(ActionTarget::class);
     expect(collect($provider->actions())->pluck('name'))->toContain('export');
 
-    // The list page renders a table.
     expect($provider->hasTable())->toBeTrue();
 
-    // Row (record) actions → ActionTarget[] with the two named record actions.
     $rowActions = $provider->rowActions();
     expect($rowActions)->each->toBeInstanceOf(ActionTarget::class);
     expect(collect($rowActions)->pluck('name')->all())->toContain('approve', 'reject');
@@ -95,9 +92,8 @@ it('keeps the livewire selector for a header action that has no url', function (
 });
 
 /**
- * The regression the index-only fixture hid. Every selector the adapter emits has to match the control
- * Filament actually rendered — link-shaped or button-shaped — so the assertion is made against the
- * page's own HTML rather than against another string built the same way.
+ * Every selector the adapter emits has to match the control Filament actually rendered, link-shaped or
+ * button-shaped, so the assertion is made against the page's own HTML.
  */
 it('emits header selectors that match the rendered controls', function () {
     Order::create(['name' => 'Probe order']);
@@ -164,8 +160,8 @@ it('emits row-action selectors that match both link and button controls', functi
 });
 
 /**
- * The table set hardcodes edit and delete rather than reading them off the page, so its client-side
- * selectors are not covered by the row-action assertions above and need their own guard.
+ * The table set hardcodes edit and delete, so its client-side selectors are not covered by the
+ * row-action assertions above and need their own guard.
  */
 it('matches the table set built-in edit and delete controls', function () {
     Order::create(['name' => 'Probe order']);

@@ -9,15 +9,12 @@ use InvalidArgumentException;
 /**
  * Counts how many elements in a blob of HTML a package-emitted selector would match.
  *
- * The point is to assert against real Filament markup rather than against the string the adapter
- * happened to build. A selector test that only compares two PHP strings passes even when Filament
- * renders the control in a shape the selector cannot reach, which is exactly how link-shaped actions
- * (View, Edit, Create) stayed unreachable while the suite was green.
+ * A selector test that only compares two PHP strings passes even when Filament renders the control in a
+ * shape the selector cannot reach, so selectors are asserted against real Filament markup.
  *
  * Only the forms the package emits are supported: `[name*="value"]` and `[name^="value"]`, with the
  * CSS `\:` escape in the attribute name, and the submit button of a form that posts to a url. Anything
- * else throws rather than silently reporting zero matches, so a typo in a test reads as a broken test,
- * not a failing feature.
+ * else throws, so a typo in a test reads as a broken test and not as a failing feature.
  */
 final class SelectorProbe
 {
@@ -42,7 +39,7 @@ final class SelectorProbe
         $value = $parts['value'];
 
         // `@wire:key` would be read as a namespace prefix, and wire/x-on attributes are not bound to
-        // one, so the attribute is matched by literal name instead.
+        // one, so the attribute is matched by literal name.
         $test = $parts['operator'] === '*'
             ? sprintf('contains(., %s)', self::xpathLiteral($value))
             : sprintf('starts-with(., %s)', self::xpathLiteral($value));
@@ -57,7 +54,7 @@ final class SelectorProbe
         $document = new DOMDocument;
 
         // Filament emits HTML5 and unbound Alpine attributes; libxml complains about both and neither
-        // affects attribute lookup, so the errors are collected and dropped rather than surfaced.
+        // affects attribute lookup, so the errors are collected and dropped.
         libxml_use_internal_errors(true);
         $document->loadHTML('<?xml encoding="UTF-8">' . $html);
         libxml_clear_errors();
