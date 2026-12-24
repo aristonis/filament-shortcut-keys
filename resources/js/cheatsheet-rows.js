@@ -8,11 +8,12 @@ function setHidden(element, hidden) {
         : element.removeAttribute('hidden')
 }
 
-// Filament's own search boxes compare text this way, so "edit" finds "Éditions" here too.
+// Filament's own search boxes compare text this way, so "edit" finds "Éditions" here too. The second and
+// third ranges are the Arabic hamza and vowel marks, which most people leave out when they type.
 function normalize(text) {
     return text
         .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[\u0300-\u036f\u064b-\u065f\u0670]/g, '')
         .toLowerCase()
 }
 

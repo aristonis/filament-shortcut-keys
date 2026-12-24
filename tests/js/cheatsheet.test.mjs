@@ -297,6 +297,21 @@ describe('the filter', () => {
         assert.equal(isShown(editions), true)
     })
 
+    it('ignores hamza and vowel marks in Arabic on both sides', () => {
+        const manage = row('إدارة الاختصارات')
+        const nextRow = row('الانتقال إلى الصف التالي')
+        const { press, type } = page({ groups: [[manage], [nextRow]] })
+
+        press(QUESTION_MARK)
+        type('ادارة')
+        assert.equal(isShown(manage), true)
+        assert.equal(isShown(nextRow), false)
+
+        type('الصفّ')
+        assert.equal(isShown(manage), false)
+        assert.equal(isShown(nextRow), true)
+    })
+
     it('hides a group with no match and keeps the others', () => {
         const { press, type, sections } = page({
             groups: [[row('Orders')], [row('Users')]],

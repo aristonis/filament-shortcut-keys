@@ -10,7 +10,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - The `?` cheatsheet has a filter box. Type to keep only the shortcuts whose label contains the text,
-  ignoring case and accents. The first `Esc` clears the text, the second closes the cheatsheet.
+  ignoring case, accents and Arabic hamza and vowel marks. The first `Esc` clears the text, the second closes the cheatsheet.
 - Arabic translations. A panel running in `ar` shows the cheatsheet, the **Keyboard shortcuts** page and
   the **Manage shortcuts** page in Arabic. Key names such as `Ctrl` stay as they are. If you published
   your own `ar` file, it still wins, and a key it lacks now falls back to Arabic instead of English.
