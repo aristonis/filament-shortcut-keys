@@ -59,7 +59,8 @@ activation to every admin, so the adapter rejects it regardless of caller.
 The closure result is compared with `=== true`. A truthy non-boolean (`1`, `'yes'`) does **not** grant
 authoring — a config that returns something odd fails closed.
 
-Anything other than null, a closure, or a string is treated as deny.
+Anything other than null, a closure, or a string is treated as deny. Unless it is `false`, it also logs a
+warning that names the type, so check the log when `authorize` seems to be ignored.
 
 ## Scope is enforced below the gate
 

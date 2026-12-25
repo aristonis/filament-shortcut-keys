@@ -5,6 +5,7 @@ namespace Aristonis\FilamentShortcutKeys\Authorization;
 use Closure;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 /**
@@ -12,6 +13,7 @@ use Illuminate\Support\Str;
  *
  *   - null / absent → deny (the safe default).
  *   - Closure(?Authenticatable $user, string $panelId): bool → its boolean result.
+ *   - any other type → deny, with a warning in the log unless it is false.
  *   - string (a Gate ability name) → the ability, checked for the given user; denied when unauthenticated.
  */
 final readonly class ConfigAuthorityGate implements AuthorityGate
@@ -32,7 +34,20 @@ final readonly class ConfigAuthorityGate implements AuthorityGate
             return $user !== null && Gate::forUser($user)->allows($rule, $this->gateArguments($rule, $panelId));
         }
 
+        // false reads as "nobody", which is what it does, so only a value that looks like a grant is reported.
+        if ($rule !== null && $rule !== false) {
+            $this->warnOnce($rule);
+        }
+
         return false;
+    }
+
+    /** The gate is asked several times while one page renders. */
+    private function warnOnce(mixed $rule): void
+    {
+        $type = get_debug_type($rule);
+
+        once(fn () => Log::warning("Shortcut keys: the authorize option holds a value of type [{$type}], so nobody may edit the shared presets. Set it to null, a closure or the name of a Gate ability."));
     }
 
     /**

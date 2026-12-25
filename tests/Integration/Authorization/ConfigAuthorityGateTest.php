@@ -4,6 +4,7 @@ use Aristonis\FilamentShortcutKeys\Authorization\AuthorityGate;
 use Aristonis\FilamentShortcutKeys\Authorization\ConfigAuthorityGate;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 
 /** A throwaway authenticatable — the gate only forwards it, it never inspects identity. */
 function fakeUser(): Authenticatable
@@ -179,4 +180,34 @@ it('denies for unexpected authorize config types', function (mixed $rule) {
     'bool false' => [false],
     'array' => [['x']],
     'object' => [new stdClass],
+]);
+
+it('logs one warning when authorize has a type it cannot use, and still denies', function (mixed $rule, string $type) {
+    config()->set('shortcut-keys.authorize', $rule);
+    Log::spy();
+    $gate = new ConfigAuthorityGate;
+
+    expect($gate->allowsAuthoring(fakeUser(), 'admin'))->toBeFalse()
+        ->and($gate->allowsAuthoring(fakeUser(), 'admin'))->toBeFalse();
+
+    Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message): bool => str_contains($message, "[{$type}]"));
+})->with([
+    'true' => [true, 'bool'],
+    'number' => [1, 'int'],
+    'class and method' => [['App\\Shortcuts', 'allow'], 'array'],
+    'object' => [new stdClass, 'stdClass'],
+]);
+
+it('logs nothing for a value it can use', function (mixed $rule) {
+    config()->set('shortcut-keys.authorize', $rule);
+    Log::spy();
+
+    (new ConfigAuthorityGate)->allowsAuthoring(fakeUser(), 'admin');
+
+    Log::shouldNotHaveReceived('warning');
+})->with([
+    'null' => [null],
+    'false, which denies as written' => [false],
+    'ability' => ['editShortcuts'],
+    'closure' => [fn () => fn (): bool => false],
 ]);

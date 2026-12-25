@@ -71,6 +71,8 @@ return [
     |   string                   — a Gate ability name, checked as
     |                              Gate::forUser($user)->allows($ability, $panelId).
     |
+    | Any other type denies everyone and, unless it is false, logs a warning.
+    |
     */
 
     'authorize' => null,

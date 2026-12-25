@@ -63,6 +63,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   gets another one. The default modifiers were not affected.
 - A map that does not exist in the panel is reported with `ShortcutMapNotFoundException`, so catching
   `ShortcutKeysException` covers it too. It is still a `ModelNotFoundException`.
+- An `authorize` value of a type the plugin cannot use, such as `true`, writes a warning to the log. It
+  still denies everyone, but before, nothing said why.
 - When `authorize` names a gate ability, a policy that Laravel matches to the panel ID can no longer answer
   in its place. Before, a method of that policy named like the ability decided who could edit the shared
   presets, even when the ability said no. If you registered a policy for the panel ID with `Gate::policy()`
