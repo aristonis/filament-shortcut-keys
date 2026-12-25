@@ -6,11 +6,13 @@ on:
       - '**.php'
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   fix-code-style:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       # persist-credentials: true is required so `git-auto-commit-action` below
       # can push the reformatted files back to the branch.
