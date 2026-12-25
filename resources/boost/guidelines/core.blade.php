@@ -17,8 +17,9 @@ per item.
   the plugin is not on a panel yet, so the hook publishes nothing for it. After that, an app set up with
   `filament:install` republishes it on every Composer install or update; otherwise run
   `php artisan filament:assets` after every update.
-- **Config:** `config('shortcut-keys.*')`, read at call time. The one setting that is not config is
-  `->rowActions([...])`, a fluent method on the plugin.
+- **Config:** `config('shortcut-keys.*')`, read at call time. Two settings are fluent methods on
+  the plugin: `->rowActions([...])`, and `->registerNavigation(false)`, which takes the reference page
+  out of the sidebar.
 - **Two admin-facing pages** ship with the plugin: a shortcut reference page, always registered, and a
   manage-shortcuts page that opens in `personal` mode, or in `locked` mode for a user the authoring
   gate grants. In `config` mode the manage page is not registered and nothing touches the database.

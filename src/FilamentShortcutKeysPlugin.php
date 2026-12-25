@@ -43,6 +43,8 @@ class FilamentShortcutKeysPlugin implements Plugin
     /** @var string[] custom row-action names bound to the focused table row, panel-wide */
     protected array $rowActions = [];
 
+    protected bool $shouldRegisterNavigation = true;
+
     public function getId(): string
     {
         return 'filament-shortcut-keys';
@@ -65,6 +67,23 @@ class FilamentShortcutKeysPlugin implements Plugin
     public function getRowActions(): array
     {
         return $this->rowActions;
+    }
+
+    /**
+     * Whether the Keyboard shortcuts page has an entry in this panel's navigation. Without one it still
+     * opens by its URL and from the cheatsheet. The Manage shortcuts page has no other link, so it keeps
+     * its entry.
+     */
+    public function registerNavigation(bool $condition = true): static
+    {
+        $this->shouldRegisterNavigation = $condition;
+
+        return $this;
+    }
+
+    public function shouldRegisterNavigation(): bool
+    {
+        return $this->shouldRegisterNavigation;
     }
 
     public function register(Panel $panel): void

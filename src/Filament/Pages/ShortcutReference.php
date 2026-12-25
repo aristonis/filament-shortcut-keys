@@ -19,7 +19,7 @@ final class ShortcutReference extends Page
 {
     protected static string | BackedEnum | null $navigationIcon = 'heroicon-o-command-line';
 
-    // A utility page, so it sits after the app's own resources rather than competing for the top.
+    // A utility page, so it sits below the app's own resources.
     protected static ?int $navigationSort = 100;
 
     protected string $view = 'filament-shortcut-keys::pages.shortcut-reference';
@@ -27,6 +27,16 @@ final class ShortcutReference extends Page
     public static function getNavigationLabel(): string
     {
         return trans('filament-shortcut-keys::shortcut-keys.nav_label');
+    }
+
+    public static function shouldRegisterNavigation(): bool
+    {
+        // Looking the plugin up throws on a panel without it, and a console command may have no panel.
+        if (! Filament::getCurrentPanel()?->hasPlugin(app(FilamentShortcutKeysPlugin::class)->getId())) {
+            return parent::shouldRegisterNavigation();
+        }
+
+        return parent::shouldRegisterNavigation() && FilamentShortcutKeysPlugin::get()->shouldRegisterNavigation();
     }
 
     public function getTitle(): string

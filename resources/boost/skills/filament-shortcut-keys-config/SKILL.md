@@ -94,6 +94,10 @@ index page never get one; disable, in the overlay, any other hidden page that sh
 record or a query parameter. Cluster pages are lettered after the sidebar. When
 `shouldRegisterNavigation()` depends on the user, each admin is lettered by their own sidebar.
 
+The plugin's own reference page leaves the sidebar with `->registerNavigation(false)` on the plugin, per
+panel. It still opens by its URL and from the cheatsheet, and it loses its letter unless one is pinned or
+`include_hidden` is on.
+
 A letter pin also turns on a header action that runs on the click itself, which otherwise gets no
 key on bare letters. Only pin such an action if a stray keystroke running it is acceptable.
 

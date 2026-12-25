@@ -15,6 +15,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   the **Manage shortcuts** page in Arabic. Key names such as `Ctrl` stay as they are. If you published
   your own `ar` file, it still wins, and a key it lacks now falls back to Arabic instead of English.
 
+- `FilamentShortcutKeysPlugin::make()->registerNavigation(false)` takes the **Keyboard shortcuts** page out
+  of a panel's sidebar. The page still opens by its URL and from the `?` cheatsheet. Like any page hidden
+  from the sidebar it has no letter unless `navigation.include_hidden` is on, so another page can take
+  `K`; pin one under `overlay` to keep it.
+
 ### Changed
 
 - In a language whose script has no `a` to `z`, the plugin's own two pages take their letter from their
