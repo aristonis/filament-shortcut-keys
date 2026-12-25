@@ -17,6 +17,14 @@ const FOCUS_CLASS = 'fi-hotkey-row-focused'
 const EDIT_SELECTOR = '[wire\\:key*=".actions.edit."]'
 const DELETE_SELECTOR = '[wire\\:key*=".actions.delete."]'
 
+// Node has no MouseEvent of its own.
+globalThis.MouseEvent ??= class extends Event {
+    constructor(type, init) {
+        super(type, init)
+        this.button = init.button
+    }
+}
+
 let nextRecord = 0
 
 // A record row as Filament renders it: its wire:key ends in the record key, which survives a re-render
@@ -522,5 +530,112 @@ describe('pages with more than one table', () => {
 
         assert.equal(createTableHandler()(behavior('search')), true)
         assert.equal(firstInput.focusCalls, 1)
+    })
+})
+
+const PAGE_CHECKBOX_SELECTOR = '.fi-ta-page-checkbox'
+const FILTERS_DROPDOWN_SELECTOR =
+    '.fi-ta-filters-dropdown .fi-dropdown-trigger button'
+const FILTERS_TOGGLE_SELECTOR =
+    '.fi-modal-trigger:has(+ .fi-ta-filters-modal) button, .fi-ta-filters-trigger-action-ctn button'
+const FILTER_FIELD_SELECTOR =
+    '.fi-ta-filters .fi-sc :is(input, select, textarea, button)'
+
+describe('select all', () => {
+    it("clicks the table's visible page checkbox", () => {
+        const stacked = createElement({ hidden: true })
+        const header = createElement()
+        table([], { [PAGE_CHECKBOX_SELECTOR]: [stacked, header] })
+
+        assert.equal(createTableHandler()(behavior('select-all')), true)
+        assert.equal(stacked.clicks, 0)
+        assert.equal(header.clicks, 1)
+    })
+
+    it('leaves the key alone when there is no checkbox to press', () => {
+        table([], {
+            [PAGE_CHECKBOX_SELECTOR]: createElement({ disabled: true }),
+        })
+
+        assert.equal(createTableHandler()(behavior('select-all')), false)
+    })
+})
+
+describe('the filters key', () => {
+    const TABLE_SELECTOR = '.fi-ta'
+
+    // Each argument is one table on the page, as the filter controls it holds.
+    function tables(...controls) {
+        installDocument({
+            selectors: {
+                [TABLE_SELECTOR]: controls.map((selectors) =>
+                    createElement({ selectors }),
+                ),
+            },
+        })
+    }
+
+    it('opens a dropdown on mousedown, the event Filament listens to', () => {
+        const trigger = createElement()
+        tables({ [FILTERS_DROPDOWN_SELECTOR]: trigger })
+
+        assert.equal(createTableHandler()(behavior('filters')), true)
+        assert.deepEqual(
+            trigger.events.map(({ type, button, bubbles }) => [
+                type,
+                button,
+                bubbles,
+            ]),
+            [['mousedown', 0, true]],
+        )
+        assert.equal(trigger.focusCalls, 1)
+    })
+
+    it('clicks the trigger of a modal or a collapsed panel, then goes to the first field', async () => {
+        const trigger = createElement()
+        const field = createElement({ tagName: 'SELECT' })
+        tables({
+            [FILTERS_TOGGLE_SELECTOR]: trigger,
+            [FILTER_FIELD_SELECTOR]: field,
+        })
+
+        assert.equal(createTableHandler()(behavior('filters')), true)
+        assert.equal(trigger.clicks, 1)
+        assert.equal(field.focusCalls, 0)
+
+        await new Promise((resolve) => setTimeout(resolve))
+        assert.equal(field.focusCalls, 1)
+    })
+
+    it('moves focus to the first field when the filters are always visible', () => {
+        const field = createElement({ tagName: 'SELECT' })
+        tables({
+            [FILTERS_TOGGLE_SELECTOR]: createElement({ hidden: true }),
+            [FILTER_FIELD_SELECTOR]: field,
+        })
+
+        assert.equal(createTableHandler()(behavior('filters')), true)
+        assert.equal(field.focusCalls, 1)
+        assert.equal(field.clicks, 0)
+    })
+
+    it('takes the first table with filters, however each table shows them', () => {
+        const field = createElement({ tagName: 'SELECT' })
+        const trigger = createElement()
+        tables(
+            {},
+            { [FILTER_FIELD_SELECTOR]: field },
+            { [FILTERS_DROPDOWN_SELECTOR]: trigger },
+        )
+
+        assert.equal(createTableHandler()(behavior('filters')), true)
+        assert.equal(field.focusCalls, 1)
+        assert.equal(trigger.events.length, 0)
+    })
+
+    it('leaves the key alone on a table without filters', () => {
+        tables({})
+
+        assert.equal(createTableHandler()(behavior('filters')), false)
     })
 })

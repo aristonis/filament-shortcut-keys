@@ -8,6 +8,7 @@ use Aristonis\FilamentShortcutKeys\Core\Resolution\KeyReservations;
 use Aristonis\FilamentShortcutKeys\Core\Sets\GlobalSet;
 use Aristonis\FilamentShortcutKeys\Core\Sets\NavigationSet;
 use Aristonis\FilamentShortcutKeys\Core\Sets\TableSet;
+use Aristonis\FilamentShortcutKeys\Core\ValueObjects\KeyCombo;
 use Aristonis\FilamentShortcutKeys\Core\ValueObjects\ModifierScheme;
 
 it('reserves the leader key among bare keys, so no bare shortcut can take it', function () {
@@ -53,11 +54,19 @@ it('lets a third-party set claim keys by implementing ReservesKeys', function ()
             return 'vendor';
         }
 
-        public function reservedCodes(): array
+        public function reservedKeys(): array
         {
-            return ['KeyQ'];
+            return [new KeyCombo(ModifierScheme::none(), 'KeyQ')];
         }
     };
 
     expect(KeyReservations::for([$set])[''])->toBe(['KeyQ']);
+});
+
+it('keeps the shifted table keys out of the single-key pool', function () {
+    $reserved = KeyReservations::for([new TableSet]);
+
+    expect($reserved['shift'])->toBe(['KeyA', 'KeyF'])
+        ->and($reserved[''])->not->toContain('KeyA')
+        ->and($reserved[''])->not->toContain('KeyF');
 });

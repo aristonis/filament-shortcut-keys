@@ -69,3 +69,10 @@ it('rejects a leader key mixed with held modifiers', function () {
 it('rejects a leader token that is not one letter', function () {
     ModifierScheme::fromTokens(['5']);
 })->throws(InvalidModifierSchemeException::class);
+
+it('adds shift to a held or bare scheme and leaves a leader as it is', function () {
+    expect(ModifierScheme::none()->withShift()->toString())->toBe('shift')
+        ->and(ModifierScheme::fromTokens(['alt'])->withShift()->toString())->toBe('alt+shift')
+        ->and(ModifierScheme::fromTokens(['alt', 'shift'])->withShift()->toString())->toBe('alt+shift')
+        ->and(ModifierScheme::leader('t')->withShift()->toString())->toBe('leader:t');
+});

@@ -44,7 +44,7 @@ it('shows a row action on the key the panel default map gives it', function () {
 it('keeps the edit and delete keys in the list, which describes every table', function () {
     $this->get(ShortcutReference::getUrl())
         ->assertOk()
-        ->assertSeeInOrder(['Table', 'Enter', 'Delete', 'Row actions']);
+        ->assertSeeInOrder(['Table', 'Enter', 'Delete', 'Select all rows on the page', 'Shift', 'A', 'Open the filters', 'Shift', 'F', 'Row actions']);
 });
 
 /** The sidebar alone: the cheatsheet links to the reference page from the same document. */

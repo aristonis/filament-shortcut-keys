@@ -1,3 +1,4 @@
+import { isCharacterKey } from './keymap.js'
 import { linkTo, safeQuery } from './query.js'
 
 // Renders a small key badge on the element each shortcut fires, so the keys are discoverable in place.
@@ -7,8 +8,7 @@ import { linkTo, safeQuery } from './query.js'
 
 const HINT_CLASS = 'fi-hotkey-hint'
 
-// An allowlist, so a handler added later has to opt in rather than start painting badges on markup
-// nobody checked.
+// A handler added later paints badges only once it is listed here, after someone has checked its markup.
 const HINTED_HANDLERS = ['navigation', 'global', 'custom']
 
 const codeToKey = (code) => (code.startsWith('Key') ? code.slice(3) : code)
@@ -27,8 +27,7 @@ const OWNED = 'data-fsk-keyshortcuts'
 
 let annotated = []
 
-// Only letters have a spec name this can produce with certainty; anything else is left unannounced
-// rather than announced wrong.
+// Only letters have a spec name this can produce with certainty, so nothing else is announced.
 function ariaShortcut(modifier, code) {
     if (!/^Key[A-Z]$/.test(code)) {
         return null
@@ -87,7 +86,7 @@ function hostFor(group, binding, leader, singleKeys) {
     }
 
     // With single-key shortcuts off, a badge would advertise a key that does nothing.
-    if (!singleKeys && group.modifier === '') {
+    if (!singleKeys && isCharacterKey(group.modifier)) {
         return null
     }
 

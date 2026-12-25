@@ -33,6 +33,8 @@ return [
         'cursor-down' => 'Start or move the row cursor down',
         'cursor-up' => 'Start or move the row cursor up',
         'cursor-release' => 'Leave the row cursor',
+        'select-all' => 'Select all rows on the page',
+        'filters' => 'Open the filters',
     ],
 
     'overlay' => [

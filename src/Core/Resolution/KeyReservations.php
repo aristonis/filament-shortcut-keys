@@ -25,7 +25,9 @@ final class KeyReservations
             $scheme = $set->defaultModifier();
 
             if ($set instanceof ReservesKeys) {
-                $reserved[$scheme->toString()] = [...$reserved[$scheme->toString()] ?? [], ...$set->reservedCodes()];
+                foreach ($set->reservedKeys() as $combo) {
+                    $reserved[$combo->modifiers->toString()][] = $combo->code;
+                }
             }
 
             // The leader is itself pressed bare, so a bare shortcut on the same key could never fire.
@@ -42,7 +44,7 @@ final class KeyReservations
 
     /**
      * A leader on a key another set already binds bare (the table's j, say) would start a wait instead
-     * of doing its job, so it is refused rather than left to shadow that key.
+     * of doing its job, so it is refused.
      *
      * @param  ShortcutSet[]  $sets
      */
@@ -54,8 +56,10 @@ final class KeyReservations
         foreach ($sets as $set) {
             $scheme = $set->defaultModifier();
 
-            if ($set instanceof ReservesKeys && $scheme->toString() === '') {
-                $bareCodes = [...$bareCodes, ...$set->reservedCodes()];
+            foreach ($set instanceof ReservesKeys ? $set->reservedKeys() : [] as $combo) {
+                if ($combo->modifiers->toString() === '') {
+                    $bareCodes[] = $combo->code;
+                }
             }
 
             if ($scheme->leader !== null) {

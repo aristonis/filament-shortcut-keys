@@ -796,3 +796,42 @@ describe('createDispatcher', () => {
         })
     })
 })
+
+describe('a key with only Shift held', () => {
+    const press = (target, options) => {
+        const table = recorder()
+        const event = createKeyEvent({
+            code: 'KeyA',
+            shiftKey: true,
+            target,
+        })
+        createDispatcher(
+            () => [group('table', { modifier: 'shift', code: 'KeyA' })],
+            { table },
+            options,
+        )(event)
+
+        return table.calls.length
+    }
+
+    it('fires on the page', () => {
+        installDocument()
+
+        assert.equal(press(createElement()), 1)
+    })
+
+    it('types a capital letter in a field', () => {
+        installDocument()
+
+        assert.equal(press(createElement({ tagName: 'INPUT' })), 0)
+    })
+
+    it('is off with the single-key shortcuts', () => {
+        installDocument()
+
+        assert.equal(
+            press(createElement(), { singleKeysEnabled: () => false }),
+            0,
+        )
+    })
+})

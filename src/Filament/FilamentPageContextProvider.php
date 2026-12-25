@@ -145,6 +145,17 @@ final class FilamentPageContextProvider implements PageContextProvider
         );
     }
 
+    /** The control a table key presses, or null for a key the cheatsheet lists on every table. */
+    public static function tableControlSelector(string $behavior): ?string
+    {
+        return match ($behavior) {
+            'edit', 'delete' => self::rowActionSelector($behavior),
+            'select-all' => '.fi-ta-page-checkbox',
+            'filters' => '.fi-ta-filters, .fi-ta-filters-modal',
+            default => null,
+        };
+    }
+
     /** The control for a named record action inside a table row, whichever component owns the table. */
     public static function rowActionSelector(string $name): string
     {

@@ -10,11 +10,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - The `?` cheatsheet has a filter box. Type to keep only the shortcuts whose label contains the text,
-  ignoring case, accents and Arabic hamza and vowel marks. The first `Esc` clears the text, the second closes the cheatsheet.
+  ignoring case, accents and Arabic hamza and vowel marks. The first `Esc` clears the text, the second
+  closes the cheatsheet.
+- `Shift`+`A` selects every row on the page of a table, and clears them on a second press.
+- `Shift`+`F` opens the filters of a table, in every filter layout. When they are always visible it moves the
+  focus to the first one.
 - Arabic translations. A panel running in `ar` shows the cheatsheet, the **Keyboard shortcuts** page and
   the **Manage shortcuts** page in Arabic. Key names such as `Ctrl` stay as they are. If you published
   your own `ar` file, it still wins, and a key it lacks now falls back to Arabic instead of English.
-
 - `FilamentShortcutKeysPlugin::make()->registerNavigation(false)` takes the **Keyboard shortcuts** page out
   of a panel's sidebar. The page still opens by its URL and from the `?` cheatsheet. Like any page hidden
   from the sidebar it has no letter unless `navigation.include_hidden` is on, so another page can take
@@ -22,6 +25,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- The table keys now include `A` and `F` pressed with `Shift` on top of the table's own modifiers. Nothing
+  changes with the default modifiers. If you put another set on `['shift']`, or on the table's modifiers
+  plus `shift`, `A` and `F` are reserved there: an automatic letter moves to another one, and a letter you
+  pinned or an admin saved on them is ignored. See [Upgrading](https://aristonis.org/open-source/filament-shortcut-keys/docs).
 - In a language whose script has no `a` to `z`, the plugin's own two pages take their letter from their
   English name, so they keep `K` and `M` when those are free. Before, a translated name in such a script
   took the first free letter and could move the letter of another page. If you had translated those two
@@ -47,6 +54,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The **Manage shortcuts** page refuses a letter that would not work, and says why: a character outside `a`
   to `z`, a reserved key, or a letter already given to another shortcut, which it names. Before, it saved
   the change, and the shortcut kept its old letter or one of the two lost its key.
+- A set configured to `['shift']` alone no longer fires while you type a capital letter, and the single-key
+  shortcuts switch now covers it.
 - The cheatsheet lists `Enter` and `Delete` only when a row on the page has an edit or delete action.
   Before, a view-only table listed both, and pressing them did nothing.
 - In a right-to-left panel, a key combination in the cheatsheet and on the **Keyboard shortcuts** page

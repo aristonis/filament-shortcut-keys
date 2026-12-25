@@ -32,6 +32,7 @@ per item.
   A hidden or disabled header action gets no key.
 - **Table:** `/` search, `j`/`k` start and move a row cursor, `Esc` releases it, `Space` select,
   `Enter` edit, `Delete` delete; arrows move the cursor and page the table only while it is live.
+  `Shift+A` selects every row on the page and `Shift+F` opens the filters, with or without a cursor.
   Relation managers and header, footer or dashboard table widgets get the same keys; `/` and paging
   act on the table the cursor is in. A table placed through a page's own `content()` schema or
   `Livewire::make()`, or a widget placed through `getWidgetsSchemaComponents()`, is not detected, so

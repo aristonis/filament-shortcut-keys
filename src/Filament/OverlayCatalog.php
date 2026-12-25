@@ -26,7 +26,7 @@ final class OverlayCatalog
         $groups = [];
 
         foreach ($map->groups() as $group) {
-            $rows = [];
+            $rows = $groups[$group->setKey]['rows'] ?? [];
 
             foreach ($group->bindings as $binding) {
                 $rows[] = [
@@ -38,11 +38,11 @@ final class OverlayCatalog
             }
 
             if ($rows !== []) {
-                $groups[] = ['set' => $group->setKey, 'rows' => $rows];
+                $groups[$group->setKey] = ['set' => $group->setKey, 'rows' => $rows];
             }
         }
 
-        return $groups;
+        return array_values($groups);
     }
 
     /**

@@ -49,8 +49,9 @@ If it is present, the problem is dispatch.
 
 ## 2. Nothing fires while typing
 
-By design. Bare keys and `g` sequences are ignored while an input, textarea, select or contenteditable
-element has focus; shortcuts on held modifiers, if configured, still fire there. Bare-key sets additionally require their own context: table keys only act when the page has
+By design. Bare keys, `g` sequences and keys with only `Shift` are ignored while an input, textarea,
+select or contenteditable element has focus; shortcuts on `Ctrl`, `Alt` or `Cmd`, if configured, still
+fire there. Bare-key sets additionally require their own context: table keys only act when the page has
 a table.
 
 If a bare key seems dead, check whether focus is sitting in the table's search box — that is the usual

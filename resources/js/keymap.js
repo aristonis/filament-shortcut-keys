@@ -29,6 +29,12 @@ export function eventModifier(event) {
     return parts.join('+')
 }
 
+// Shift on its own writes a capital letter, so Shift+A is typing just as A is. Both stay out of text
+// fields and go silent with the single-key shortcuts.
+export function isCharacterKey(modifier) {
+    return modifier === '' || modifier === 'shift'
+}
+
 // Inputs that take no text. A clicked row checkbox keeps focus, and bare keys must still work from it.
 const NON_TEXT_INPUT_TYPES = [
     'checkbox',

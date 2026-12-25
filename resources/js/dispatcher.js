@@ -1,4 +1,5 @@
 import {
+    isCharacterKey,
     isComposing,
     eventModifier,
     isControlActivation,
@@ -73,8 +74,8 @@ function fire(event, groups, handlers, leader, singleKeys) {
 
             // Bare keys belong to whatever has focus when it is a field, a modal, an open list or a
             // button being pressed, and stay silent while the user has single-key shortcuts off;
-            // only a held modifier says the key is meant for us.
-            if (bareKeysDormant && group.modifier === '') {
+            // only a held modifier other than Shift says the key is meant for us.
+            if (bareKeysDormant && isCharacterKey(group.modifier)) {
                 continue
             }
 

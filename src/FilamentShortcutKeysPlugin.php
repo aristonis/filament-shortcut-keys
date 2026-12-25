@@ -345,17 +345,23 @@ class FilamentShortcutKeysPlugin implements Plugin
      */
     private function pinnedCodes(array $sets, string $pool, string $except): array
     {
-        $poolBySet = [];
+        $setsByKey = [];
         foreach ($sets as $set) {
-            $poolBySet[$set->key()] = $set->defaultModifier()->toString();
+            $setsByKey[$set->key()] = $set;
         }
 
         $codes = [];
         foreach (config('shortcut-keys.overlay', []) as $identity => $rule) {
-            $set = strstr((string) $identity, ':', true);
+            [$key, $structureKey] = array_pad(explode(':', (string) $identity, 2), 2, '');
+            $set = $setsByKey[$key] ?? null;
             $letter = ($rule['disabled'] ?? false) ? null : ($rule['letter'] ?? null);
 
-            if ($set === false || $set === $except || ($poolBySet[$set] ?? null) !== $pool || ! is_string($letter)) {
+            if ($set === null || $key === $except || ! is_string($letter)) {
+                continue;
+            }
+
+            $scheme = $set instanceof TableSet ? $set->modifierFor($structureKey) : $set->defaultModifier();
+            if ($scheme->toString() !== $pool) {
                 continue;
             }
 
@@ -459,8 +465,8 @@ class FilamentShortcutKeysPlugin implements Plugin
 
     /**
      * Rows for a control the page may not have, each with the selector the cheatsheet looks for before
-     * it shows the row. Edit and delete keep their key on every table, so any table can lack them. A
-     * registered row action is in doubt only when it may live on a nested table.
+     * it shows the row. The table keys are the same on every table, so any table can lack their control.
+     * A registered row action is in doubt only when it may live on a nested table.
      *
      * @return array<string, string> target identity => selector
      */
@@ -473,14 +479,16 @@ class FilamentShortcutKeysPlugin implements Plugin
             foreach ($group->bindings as $binding) {
                 $name = $binding->target->structureKey;
 
-                $mayBeMissing = match ($group->setKey) {
-                    'table' => in_array($name, TableSet::RESERVED_RECORD_ACTIONS, true),
-                    'row-action' => $pageContext->hasNestedTables() && ! in_array($name, $listed, true),
-                    default => false,
+                $selector = match ($group->setKey) {
+                    'table' => FilamentPageContextProvider::tableControlSelector($name),
+                    'row-action' => $pageContext->hasNestedTables() && ! in_array($name, $listed, true)
+                        ? FilamentPageContextProvider::rowActionSelector($name)
+                        : null,
+                    default => null,
                 };
 
-                if ($mayBeMissing) {
-                    $selectors[$binding->target->identity()] = FilamentPageContextProvider::rowActionSelector($name);
+                if ($selector !== null) {
+                    $selectors[$binding->target->identity()] = $selector;
                 }
             }
         }

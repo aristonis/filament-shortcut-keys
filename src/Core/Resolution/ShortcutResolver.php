@@ -112,7 +112,7 @@ final readonly class ShortcutResolver implements Resolver
 
     /**
      * Adds the user's custom bindings: active-map entries that carry a payload whose set accepts them.
-     * They point at a target with no convention shortcut, so they are new keys rather than overrides.
+     * They point at a target with no convention shortcut, so each one adds a key.
      * The accepting set lives in only one of the two registries, so the split never double-adds one.
      */
     private function addCustomBindings(array $bindings, array $entries): array
@@ -158,7 +158,7 @@ final readonly class ShortcutResolver implements Resolver
         // Pool by effective modifier scheme: only bindings that share a scheme can collide.
         $pools = [];
         foreach ($bindings as $binding) {
-            $pools[$this->schemeFor($binding->target->set)->toString()][] = $binding;
+            $pools[$this->schemeOf($binding)->toString()][] = $binding;
         }
 
         $assigner = new LetterAssigner;
@@ -166,7 +166,7 @@ final readonly class ShortcutResolver implements Resolver
         foreach ($pools as $name => $pool) {
             $result = array_merge(
                 $result,
-                $assigner->assign($this->schemeFor($pool[0]->target->set), $pool, [...$this->reservedCodes[$name] ?? [], ...$this->claimedCodes[$name] ?? []]),
+                $assigner->assign($this->schemeOf($pool[0]), $pool, [...$this->reservedCodes[$name] ?? [], ...$this->claimedCodes[$name] ?? []]),
             );
         }
 
@@ -175,14 +175,15 @@ final readonly class ShortcutResolver implements Resolver
 
     private function group(array $bindings): ResolvedMap
     {
+        // A set can press some of its keys with an extra modifier, and a group has one modifier for all.
         $groups = [];
         foreach ($bindings as $binding) {
-            $groups[$binding->target->set][] = $binding;
+            $groups[$binding->target->set . ' ' . $this->schemeOf($binding)->toString()][] = $binding;
         }
 
         $resolvedGroups = [];
-        foreach ($groups as $key => $group) {
-            $resolvedGroups[] = new ResolvedGroup($key, $this->schemeFor($key), $group);
+        foreach ($groups as $group) {
+            $resolvedGroups[] = new ResolvedGroup($group[0]->target->set, $this->schemeOf($group[0]), $group);
         }
 
         return new ResolvedMap($resolvedGroups);
@@ -196,7 +197,7 @@ final readonly class ShortcutResolver implements Resolver
     /** Forces a shortcut onto a specific letter, or returns it unchanged if the letter is unusable. */
     private function forced(ShortcutBinding $binding, string $letter, BindingSource $source, bool $enable = false): ShortcutBinding
     {
-        $combo = $this->forcedCombo($this->schemeFor($binding->target->set), $letter);
+        $combo = $this->forcedCombo($this->schemeOf($binding), $letter);
         if ($combo === null) {
             return $binding;
         }
@@ -218,6 +219,12 @@ final readonly class ShortcutResolver implements Resolver
         }
 
         return new KeyCombo($scheme, $code);
+    }
+
+    /** The modifiers a binding is pressed with: its own once it has a key, its set's until then. */
+    private function schemeOf(ShortcutBinding $binding): ModifierScheme
+    {
+        return $binding->keyCombo->modifiers ?? $this->schemeFor($binding->target->set);
     }
 
     private function schemeFor(string $set): ModifierScheme

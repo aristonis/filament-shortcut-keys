@@ -73,9 +73,10 @@ published nothing for it. After that, the hook republishes the script on every `
 
 - **Shortcuts with no wiring.** Every registered resource and page gets a `G`-then-letter navigation
   key, header actions get bare letters, and every table gets the same fixed keys: `/` search, `J`/`K`
-  row cursor, `Space` select, `Enter` edit, `Delete` delete, arrows to move and page.
-- **Keys that stay out of the browser's way.** Nothing is held down by default, keys match the physical
-  key on any layout, and nothing fires while you type or while a modal, menu or select has the keyboard.
+  row cursor, `Space` select, `Enter` edit, `Delete` delete, arrows to move and page, `Shift`+`A` select
+  all, `Shift`+`F` filters.
+- **Keys that stay out of the browser's way.** No default key needs `Alt`, `Ctrl` or `Cmd`, keys match the
+  physical key on any layout, and nothing fires while you type or while a modal, menu or select has the keyboard.
 - **Safe defaults.** A header action is keyed only when a stray press is harmless (it opens a page, a
   modal or a confirmation); hidden and disabled actions get no key.
 - **Row actions you name** (`->rowActions(['approve', 'reject'])`) get one stable letter across the panel,

@@ -56,11 +56,11 @@ own components and a small embedded stylesheet, so there are no Tailwind classes
 | --- | --- | --- |
 | Navigation | `G`, then a letter | every registered resource and page |
 | Actions | bare letter | the current page's header actions |
-| Table | bare keys | `/` search, `J`/`K` start and move the row cursor, `Esc` releases it, `Space` selects, `Enter` edits, `Delete` deletes; while the cursor is live the arrows move it (up/down) and paginate (left/right) |
+| Table | bare keys | `/` search, `J`/`K` start and move the row cursor, `Esc` releases it, `Space` selects, `Enter` edits, `Delete` deletes; while the cursor is live the arrows move it (up/down) and paginate (left/right); `Shift+A` selects every row on the page and `Shift+F` opens the filters |
 | Row actions | bare letters | only the record actions you register by name |
 | Custom | `G`, then a letter | bindings an admin adds for themselves |
 
-Nothing is held down by default, so no shortcut fights the browser for `Alt` or `Ctrl` combinations.
+No default key needs `Alt`, `Ctrl` or `Cmd`, so no shortcut fights the browser for those combinations.
 `G` waits about a second and a half for its letter; `Esc` cancels.
 
 On bare letters, a header action gets a default key only if pressing it by accident is harmless: it opens a page, a
@@ -83,7 +83,7 @@ action name for header and row actions, the binding name for custom bindings. Tw
 pool never share a letter.
 
 No bare or `g` shortcut fires while an input, textarea, select, or contenteditable element has focus.
-Shortcuts on held modifiers, if you configure any, still do.
+Shortcuts on `Ctrl`, `Alt` or `Cmd`, if you configure any, still do.
 
 ## Choose a mode
 

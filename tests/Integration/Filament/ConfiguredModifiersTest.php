@@ -20,13 +20,13 @@ function renderThrowable(): ?Throwable
     return null;
 }
 
-/** @return array<string, string> set key => the modifier string the client was told to match */
+/** @return array<string, string> set key => the modifier string the client was told to match, for most of the set's keys */
 function injectedModifiers(string $html): array
 {
     $modifiers = [];
 
     foreach (injectedKeymap($html) ?? [] as $group) {
-        $modifiers[$group['set']] = $group['modifier'];
+        $modifiers[$group['set']] ??= $group['modifier'];
     }
 
     return $modifiers;
@@ -189,4 +189,26 @@ it('refuses header actions on the keys custom bindings use, not only navigation\
     config()->set('shortcut-keys.modifiers.global', ['alt']);
 
     expect(renderThrowable())->toBeInstanceOf(InvalidModifierSchemeException::class);
+});
+
+it('keeps a row action off the letter pinned to a table key that is pressed with shift', function () {
+    config()->set('shortcut-keys.modifiers', ['row-action' => ['shift']]);
+    config()->set('shortcut-keys.overlay', ['table:select-all' => ['letter' => 'r']]);
+
+    $keys = collect(injectedKeymap((string) $this->get('/admin/orders')->assertOk()->getContent()))
+        ->where('modifier', 'shift')
+        ->flatMap(fn (array $group): array => $group['bindings'])
+        ->pluck('code', 'target');
+
+    expect($keys['table:select-all'])->toBe('KeyR')
+        ->and($keys['row-action:reject'])->not->toBe('KeyR');
+});
+
+it('leaves single-key letters alone when a shifted table key is pinned', function () {
+    $rowKeys = fn (): array => collect(injectedKeymap((string) $this->get('/admin/orders')->assertOk()->getContent()))->firstWhere('set', 'row-action')['bindings'];
+    $before = array_column($rowKeys(), 'code', 'target');
+
+    config()->set('shortcut-keys.overlay', ['table:select-all' => ['letter' => 'r']]);
+
+    expect(array_column($rowKeys(), 'code', 'target'))->toBe($before);
 });

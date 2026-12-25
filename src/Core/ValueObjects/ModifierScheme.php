@@ -38,8 +38,8 @@ final readonly class ModifierScheme
 
     /**
      * Builds a scheme from the modifier tokens a developer configured for a set. An empty list is a
-     * valid answer (bare keys). An unrecognised token throws rather than being dropped, so a typo in
-     * config surfaces on the next page render instead of silently changing everyone's shortcuts.
+     * valid answer (bare keys). An unrecognised token throws, so a typo in config surfaces on the
+     * next page render.
      *
      * @param  string[]  $tokens
      */
@@ -67,6 +67,14 @@ final readonly class ModifierScheme
             shift: in_array('shift', $tokens, true),
             meta: in_array('meta', $tokens, true),
         );
+    }
+
+    /** The scheme with Shift held as well. A leader holds nothing, so it stays as it is. */
+    public function withShift(): self
+    {
+        return $this->leader !== null
+            ? $this
+            : new self(ctrl: $this->ctrl, alt: $this->alt, shift: true, meta: $this->meta);
     }
 
     /** Names the scheme; a leader scheme gets its own name so it never shares a letter pool with bare keys. */

@@ -43,7 +43,8 @@ return [
     | an unknown token throws.
     |
     | Two sets sharing a scheme share one letter pool, so they can never be
-    | assigned the same key. A leader key is reserved among bare keys.
+    | assigned the same key. A leader key is reserved among bare keys. The table
+    | also takes A and F with Shift added to its own scheme.
     | Header and row actions may not share navigation's or custom's scheme
     | (they are lettered separately); that throws, naming the set.
     |

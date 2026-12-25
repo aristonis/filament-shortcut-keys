@@ -143,3 +143,30 @@ it('keeps header actions off the key the overlay moved a row action to', functio
     expect($codes['row-action:approve'])->toBe('KeyX')
         ->and($codes['global:archive'])->not->toBeIn(['KeyA', 'KeyX']);
 });
+
+it('puts select all and the filters on shift, without taking a letter from other actions', function () {
+    $map = collect(injectedKeymap((string) $this->get('/admin/orders')->assertOk()->getContent()));
+
+    $shifted = $map->where('set', 'table')->firstWhere('modifier', 'shift');
+
+    expect(array_column($shifted['bindings'], 'code', 'target'))->toBe(['table:select-all' => 'KeyA', 'table:filters' => 'KeyF'])
+        ->and($shifted['handler'])->toBe('table')
+        ->and(array_column($map->firstWhere('set', 'row-action')['bindings'], 'code', 'target'))->toMatchArray(['row-action:approve' => 'KeyA']);
+});
+
+it('moves select all to the letter the overlay pins, still with shift', function () {
+    config()->set('shortcut-keys.overlay', ['table:select-all' => ['letter' => 's'], 'table:filters' => ['disabled' => true]]);
+
+    $map = collect(injectedKeymap((string) $this->get('/admin/orders')->assertOk()->getContent()));
+
+    expect(array_column($map->where('set', 'table')->firstWhere('modifier', 'shift')['bindings'], 'code', 'target'))->toBe(['table:select-all' => 'KeyS']);
+});
+
+it('lists the table keys in one cheatsheet group and marks the two that need a control', function () {
+    $overlay = renderedOverlay((string) $this->get('/admin/orders')->assertOk()->getContent());
+
+    expect(substr_count($overlay, '>Table<'))->toBeLessThanOrEqual(1)
+        ->and($overlay)->toContain('Select all rows on the page', 'Open the filters')
+        ->toContain('data-fsk-presence=".fi-ta-page-checkbox"')
+        ->toContain('data-fsk-presence=".fi-ta-filters, .fi-ta-filters-modal"');
+});

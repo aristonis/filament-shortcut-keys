@@ -39,6 +39,8 @@ export function createElement(options = {}) {
         matches = [],
         textContent = '',
         isContentEditable = false,
+        disabled = false,
+        hidden = false,
     } = options
 
     return {
@@ -46,6 +48,7 @@ export function createElement(options = {}) {
         type,
         textContent,
         isContentEditable,
+        disabled,
         className: '',
         style: {},
         children: [],
@@ -146,6 +149,13 @@ export function createElement(options = {}) {
 
         click() {
             this.clicks++
+        },
+        events: [],
+        dispatchEvent(event) {
+            this.events.push(event)
+        },
+        getClientRects() {
+            return hidden ? [] : [{}]
         },
         contains(other) {
             let node = other

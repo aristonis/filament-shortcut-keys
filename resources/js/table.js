@@ -15,6 +15,15 @@ const SEARCH_SELECTOR = '.fi-ta-search-field input'
 // The root of one table, wrapping its search field and its pagination. A record page with a relation
 // manager, or a dashboard with table widgets, has several.
 const TABLE_SELECTOR = '.fi-ta'
+// The checkbox in the header, or the one above a stacked table on a narrow screen; one of them is hidden.
+const PAGE_CHECKBOX_SELECTOR = '.fi-ta-page-checkbox'
+const FILTERS_DROPDOWN_SELECTOR =
+    '.fi-ta-filters-dropdown .fi-dropdown-trigger button'
+// The filters in a modal, or in a panel that folds away.
+const FILTERS_TOGGLE_SELECTOR =
+    '.fi-modal-trigger:has(+ .fi-ta-filters-modal) button, .fi-ta-filters-trigger-action-ctn button'
+const FILTER_FIELD_SELECTOR =
+    '.fi-ta-filters .fi-sc :is(input, select, textarea, button)'
 const FOCUS_CLASS = 'fi-hotkey-row-focused'
 
 function rows() {
@@ -128,8 +137,8 @@ export function createTableHandler() {
         return live
     }
 
-    // The table the cursor is in, so / and paging reach that table rather than the first one on the
-    // page. With no cursor, the whole page, whose first table is the one in view.
+    // The table the cursor is in, for the keys that act on a whole table. With no cursor, the whole page,
+    // whose first table is the one in view.
     function scope() {
         return focusedRow()?.closest?.(TABLE_SELECTOR) ?? document
     }
@@ -144,6 +153,59 @@ export function createTableHandler() {
         noteClick(target)
         target.click()
         return true
+    }
+
+    function findVisible(selector, root = scope()) {
+        return [...root.querySelectorAll(selector)].find(
+            (element) => element.getClientRects().length > 0,
+        )
+    }
+
+    function toggleAllRows() {
+        const checkbox = findVisible(PAGE_CHECKBOX_SELECTOR)
+        if (!checkbox || checkbox.disabled) {
+            return false
+        }
+
+        checkbox.click()
+        return true
+    }
+
+    function openFiltersOf(table) {
+        const dropdown = findVisible(FILTERS_DROPDOWN_SELECTOR, table)
+        if (dropdown) {
+            // The panel follows its trigger in the page, so Tab carries on into the filters.
+            dropdown.focus()
+            // Filament opens a dropdown when the mouse button goes down.
+            dropdown.dispatchEvent(
+                new MouseEvent('mousedown', { bubbles: true, button: 0 }),
+            )
+            return true
+        }
+
+        const toggle = findVisible(FILTERS_TOGGLE_SELECTOR, table)
+        if (toggle) {
+            toggle.focus()
+            toggle.click()
+            // A panel that unfolds sits anywhere around the table, out of reach of Tab, so focus goes
+            // into it once it shows. After a press that folds it there is no field to find.
+            setTimeout(() => findVisible(FILTER_FIELD_SELECTOR, table)?.focus())
+            return true
+        }
+
+        const field = findVisible(FILTER_FIELD_SELECTOR, table)
+        field?.focus()
+        return field !== undefined
+    }
+
+    // Table by table, since each can show its filters in a different way.
+    function openFilters() {
+        const current = focusedRow()?.closest?.(TABLE_SELECTOR)
+        const tables = current
+            ? [current]
+            : [...document.querySelectorAll(TABLE_SELECTOR)]
+
+        return tables.some(openFiltersOf)
     }
 
     function runBehavior(behavior) {
@@ -164,11 +226,14 @@ export function createTableHandler() {
                 return moveFocus(1)
             case 'cursor-release':
                 return release()
+            case 'select-all':
+                return toggleAllRows()
+            case 'filters':
+                return openFilters()
             case 'select':
                 return clickInRow('input[type="checkbox"]')
-            // Keyed on wire:key, not wire:click: an Edit action on a resource that registers an edit
-            // page renders as an anchor with no wire:click, while a modal Edit renders as a button.
-            // wire:key is emitted for a record action in either shape, with the record hash appended.
+            // An Edit action is an anchor on a resource that registers an edit page and a button when it
+            // opens a modal. Filament gives both a wire:key, with the record hash appended.
             case 'edit':
                 return clickInRow('[wire\\:key*=".actions.edit."]')
             case 'delete':
@@ -198,8 +263,8 @@ export function createTableHandler() {
             return false
         }
 
-        // A custom row action arrives as a click, but must fire on the focused row rather than the
-        // first matching button in the whole table.
+        // A custom row action arrives as a click. Its selector matches a button in every row, so the
+        // focused row picks the one to press.
         if (activation.kind === 'click') {
             return clickInRow(activation.selector)
         }
