@@ -5,11 +5,16 @@ use Aristonis\FilamentShortcutKeys\Core\ValueObjects\ActionTarget;
 use Aristonis\FilamentShortcutKeys\Filament\FilamentPageContextProvider;
 use Aristonis\FilamentShortcutKeys\Tests\Support\Dom\SelectorProbe;
 use Aristonis\FilamentShortcutKeys\Tests\Support\Models\Order;
+use Aristonis\FilamentShortcutKeys\Tests\Support\Pages\ConfiguredWidgetPage;
 use Aristonis\FilamentShortcutKeys\Tests\Support\Resources\OrderResource;
 use Aristonis\FilamentShortcutKeys\Tests\Support\Resources\OrderResource\Pages\CreateOrder;
 use Aristonis\FilamentShortcutKeys\Tests\Support\Resources\OrderResource\Pages\ListOrders;
+use Aristonis\FilamentShortcutKeys\Tests\Support\Resources\OrderResource\Pages\ListOrdersWithWidget;
 use Aristonis\FilamentShortcutKeys\Tests\Support\Resources\OrderResource\Pages\ViewOrder;
+use Aristonis\FilamentShortcutKeys\Tests\Support\Resources\OrderResource\Pages\ViewOrderWithRelations;
+use Aristonis\FilamentShortcutKeys\Tests\Support\Resources\OrderResource\RelationManagers\ItemsRelationManager;
 use Filament\Pages\Dashboard;
+use Filament\Resources\RelationManagers\RelationGroup;
 use Livewire\Livewire;
 
 function orderTarget(array $targets, string $name): ActionTarget
@@ -192,4 +197,38 @@ it('leaves out header actions the page does not render or that cannot be clicked
         ->not->toContain('secret')   // ->visible(false)
         ->not->toContain('gated')    // ->visible(fn) that fails for this user
         ->not->toContain('locked');  // ->disabled()
+});
+
+it('counts a table widget placed with properties', function () {
+    $provider = new FilamentPageContextProvider(Livewire::test(ConfiguredWidgetPage::class)->instance());
+
+    expect($provider->hasNestedTables())->toBeTrue();
+});
+
+it('counts a relation manager however it is declared, and only while it may be seen', function (Closure $declare) {
+    $order = Order::create(['name' => 'Probe order']);
+    ViewOrderWithRelations::$relations = [$declare()];
+    $hasTable = fn (): bool => (new FilamentPageContextProvider(
+        Livewire::test(ViewOrderWithRelations::class, ['record' => $order->getKey()])->instance(),
+    ))->hasTable();
+
+    ItemsRelationManager::$shown = true;
+    $whileShown = $hasTable();
+    ItemsRelationManager::$shown = false;
+    $whileHidden = $hasTable();
+    ItemsRelationManager::$shown = true;
+
+    expect($whileShown)->toBeTrue()
+        ->and($whileHidden)->toBeFalse();
+})->with([
+    'class' => [fn () => ItemsRelationManager::class],
+    'with properties' => [fn () => ItemsRelationManager::make(['lazy' => false])],
+    'group' => [fn () => RelationGroup::make('Details', [ItemsRelationManager::class])],
+]);
+
+it('reads its own table\'s row actions on a page that also has a table widget', function () {
+    $provider = new FilamentPageContextProvider(Livewire::test(ListOrdersWithWidget::class)->instance());
+
+    expect($provider->hasNestedTables())->toBeTrue()
+        ->and(array_column($provider->rowActions(), 'name'))->toContain('approve', 'reject');
 });

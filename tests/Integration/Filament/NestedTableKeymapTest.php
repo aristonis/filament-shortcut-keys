@@ -1,6 +1,7 @@
 <?php
 
 use Aristonis\FilamentShortcutKeys\Filament\FilamentPageContextProvider;
+use Aristonis\FilamentShortcutKeys\FilamentShortcutKeysPlugin;
 use Aristonis\FilamentShortcutKeys\Tests\Support\Dom\SelectorProbe;
 use Aristonis\FilamentShortcutKeys\Tests\Support\Models\Order;
 use Aristonis\FilamentShortcutKeys\Tests\Support\Resources\OrderResource;
@@ -10,6 +11,10 @@ use Aristonis\FilamentShortcutKeys\Tests\Support\Widgets\PendingOrders;
 use Livewire\Livewire;
 
 beforeEach(function () {
+    ItemsRelationManager::$shown = true;
+});
+
+afterEach(function () {
     ItemsRelationManager::$shown = true;
 });
 
@@ -169,4 +174,32 @@ it('lists the table keys in one cheatsheet group and marks the two that need a c
         ->and($overlay)->toContain('Select all rows on the page', 'Open the filters')
         ->toContain('data-fsk-presence=".fi-ta-page-checkbox"')
         ->toContain('data-fsk-presence=".fi-ta-filters, .fi-ta-filters-modal"');
+});
+
+it('takes the table keys away when the only relation manager is hidden', function () {
+    $order = Order::create(['name' => 'Probe order']);
+    ItemsRelationManager::$shown = false;
+
+    $map = collect(injectedKeymap((string) $this->get(OrderResource::getUrl('view', ['record' => $order]))->assertOk()->getContent()));
+
+    expect($map->firstWhere('set', 'table'))->toBeNull()
+        ->and($map->firstWhere('set', 'row-action'))->toBeNull();
+});
+
+it('checks the page only for row actions its own table does not list, when it also has a widget', function () {
+    FilamentShortcutKeysPlugin::get()->rowActions(['approve', 'reject', 'ship']);
+
+    $overlay = renderedOverlay((string) $this->get('/admin/orders/with-widget')->assertOk()->getContent());
+
+    expect($overlay)->toContain('.actions.ship.')
+        ->not->toContain('.actions.approve.')
+        ->not->toContain('.actions.reject.');
+});
+
+it('gives the letter of a hidden or disabled header action to one that can be clicked', function () {
+    $codes = collect(injectedKeymap((string) $this->get('/admin/orders')->assertOk()->getContent()))
+        ->firstWhere('set', 'global')['bindings'];
+
+    // Create and Export are the only two that ask first or navigate; secret, gated and locked never take a key.
+    expect(array_column($codes, 'code', 'target'))->toBe(['global:create' => 'KeyC', 'global:export' => 'KeyE']);
 });
