@@ -2,6 +2,7 @@
 
 namespace Aristonis\FilamentShortcutKeys\Persistence;
 
+use Aristonis\FilamentShortcutKeys\Core\Contracts\PresetReader;
 use Aristonis\FilamentShortcutKeys\Core\Contracts\SystemMapAuthor;
 use Aristonis\FilamentShortcutKeys\Core\Enums\MapType;
 use Aristonis\FilamentShortcutKeys\Core\ValueObjects\MapEntryEdit;
@@ -10,7 +11,7 @@ use Aristonis\FilamentShortcutKeys\Models\ShortcutMap;
 use Illuminate\Support\Facades\DB;
 
 /** Eloquent-backed {@see SystemMapAuthor}: creates, clones, and edits a panel's shared system presets in place. */
-final class EloquentSystemMapAuthor implements SystemMapAuthor
+final class EloquentSystemMapAuthor implements PresetReader, SystemMapAuthor
 {
     use CopiesMapEntries;
 
@@ -87,14 +88,26 @@ final class EloquentSystemMapAuthor implements SystemMapAuthor
         });
     }
 
+    public function presetEntries(string $panelId, int $mapId): array
+    {
+        $preset = ShortcutMap::query()
+            ->with('entries')
+            ->whereKey($mapId)
+            ->where('panel_id', $panelId)
+            ->where('type', MapType::SYSTEM)
+            ->first();
+
+        return $preset === null ? [] : $this->overridesOf($preset);
+    }
+
     /**
      * Load a system map, scoped to its panel. The panel scope is the security boundary: a manager
      * authorized for one panel passing another panel's map id gets a not-found, never a cross-panel
      * edit. A custom (user-owned) map is likewise out of reach here.
      *
-     * A system preset is authored concurrently by several admins, so a write locks the map row first:
-     * two edits to the same target then serialize on it rather than colliding on the entries UNIQUE
-     * constraint (a raw insert race) or clobbering each other blind.
+     * A system preset is authored concurrently by several admins, so a write locks the map row first.
+     * Without the lock, two edits to the same target collide on the entries UNIQUE constraint or
+     * overwrite each other blind.
      */
     private function systemMapInPanel(string $panelId, int $mapId, bool $forUpdate = false): ShortcutMap
     {

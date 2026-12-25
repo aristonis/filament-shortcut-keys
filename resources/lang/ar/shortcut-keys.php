@@ -68,6 +68,9 @@ return [
         'set_default_confirm' => 'أعلم أن كل مشرف ليست لديه مجموعة خاصة به سينتقل إلى هذه المجموعة.',
         'saved' => 'تم الحفظ.',
         'failed' => 'حدث خطأ ما. حاول مرة أخرى.',
+        'letter_invalid' => 'أدخل حرفًا إنجليزيًا من A إلى Z.',
+        'letter_taken' => 'هذا الحرف مستخدم في الاختصار «:shortcut». اختر حرفًا آخر.',
+        'letter_unavailable' => 'لا يمكن استخدام هذا الحرف لهذا الاختصار. اختر حرفًا آخر.',
         'not_allowed' => 'ليست لديك صلاحية لتغيير هذه الاختصارات.',
         // The left-to-right mark keeps the first slash of the example path on its left side.
         'invalid_destination' => "الوجهة غير صالحة. اكتب مسار صفحة يبدأ بعلامة / واحدة، مثل \u{200E}/admin/orders، أو محدّد CSS لعنصر في الصفحة.",

@@ -22,8 +22,8 @@ final class EloquentMapRepository implements MapEditor, MapRepository
         $map = $this->resolveActiveMap($authType, $authId, $panelId);
 
         if ($map === null) {
-            // An app with no seeded system map still resolves via pure conventions
-            // downstream, so we hand back a neutral passthrough rather than throwing.
+            // An app with no seeded system map runs on the conventions alone, which is what a map
+            // without overrides resolves to.
             return new MapData(MapType::SYSTEM, [], 0);
         }
 
@@ -40,7 +40,7 @@ final class EloquentMapRepository implements MapEditor, MapRepository
      * already exists. When it does, we hold its row lock (lockForUpdate) and repoint it
      * directly — no race. When it does NOT, there is no row to lock, so the selections
      * UNIQUE(owner, panel) constraint is the serialization point: we insert with a plain
-     * create() (which, unlike updateOrCreate, does not swallow the violation), and a losing
+     * create(), which surfaces the violation, and a losing
      * concurrent fork catches the error, discards its map, and converges on the winner's.
      */
     private function forkForEdit(string $authType, string $authId, string $panelId): ShortcutMap
@@ -48,7 +48,7 @@ final class EloquentMapRepository implements MapEditor, MapRepository
         return DB::transaction(function () use ($authType, $authId, $panelId): ShortcutMap {
             // Lock the selection row if it exists so a concurrent fork blocks until we commit.
             // On PostgreSQL a lockForUpdate over a non-existent row locks nothing, which is why the
-            // no-selection branch relies on the unique constraint rather than the lock. InnoDB
+            // no-selection branch relies on the unique constraint. InnoDB
             // differs: it gap-locks the range, so there the competing insert waits. Both
             // converge on one map, by different mechanisms.
             $lockedId = ShortcutMapSelection::query()
@@ -217,29 +217,9 @@ final class EloquentMapRepository implements MapEditor, MapRepository
 
     private function toMapData(ShortcutMap $map): MapData
     {
-        $entries = [];
-
-        foreach ($map->entries as $entry) {
-            $data = [];
-
-            if ($entry->letter !== null) {
-                $data['letter'] = $entry->letter;
-            }
-            if ($entry->disabled) {
-                $data['disabled'] = true;
-            }
-            if ($entry->payload !== null) {
-                $data['payload'] = $entry->payload;
-            }
-
-            if ($data !== []) {
-                $entries[$entry->target] = $data;
-            }
-        }
-
         return new MapData(
             type: $map->type,
-            entries: $entries,
+            entries: $this->overridesOf($map),
             version: $map->version,
             id: $map->id,
         );

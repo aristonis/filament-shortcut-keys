@@ -70,6 +70,9 @@ it cannot displace a real shortcut.
 
 ## When a stored edit does nothing
 
+The **Manage shortcuts** forms refuse these letters with a message. They still happen to edits saved from
+code, and to stored ones after the overlay or `modifiers` changed.
+
 - **The letter falls on a reserved key in that pool** (`g`, `j`, `k` or another table key among bare
   keys). The override is stored but ignored, and the shortcut keeps its automatic letter.
 - **The letter is not a–z.** Ignored during resolution; the shortcut keeps its automatic letter.

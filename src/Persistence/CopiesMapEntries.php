@@ -6,8 +6,8 @@ use Aristonis\FilamentShortcutKeys\Models\ShortcutMap;
 use Aristonis\FilamentShortcutKeys\Models\ShortcutMapEntry;
 
 /**
- * Copies a map's override rows onto a new map. Shared by forking a user's copy and cloning a preset,
- * so the two can never disagree on which columns make up an override.
+ * Reads a map's override rows and copies them onto a new map. Shared by the user's maps and the presets, so
+ * the two can never disagree on which columns make up an override.
  *
  * @internal
  */
@@ -27,5 +27,31 @@ trait CopiesMapEntries
         if ($rows !== []) {
             $to->entries()->createMany($rows);
         }
+    }
+
+    /** @return array<string, array<string, mixed>> target identity => only the fields the override sets */
+    private function overridesOf(ShortcutMap $map): array
+    {
+        $entries = [];
+
+        foreach ($map->entries as $entry) {
+            $data = [];
+
+            if ($entry->letter !== null) {
+                $data['letter'] = $entry->letter;
+            }
+            if ($entry->disabled) {
+                $data['disabled'] = true;
+            }
+            if ($entry->payload !== null) {
+                $data['payload'] = $entry->payload;
+            }
+
+            if ($data !== []) {
+                $entries[$entry->target] = $data;
+            }
+        }
+
+        return $entries;
     }
 }

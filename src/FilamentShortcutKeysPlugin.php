@@ -10,7 +10,9 @@ use Aristonis\FilamentShortcutKeys\Core\Contracts\Resolver;
 use Aristonis\FilamentShortcutKeys\Core\Contracts\ShortcutSet;
 use Aristonis\FilamentShortcutKeys\Core\Enums\CustomizationMode;
 use Aristonis\FilamentShortcutKeys\Core\Resolution\CompositeResolver;
+use Aristonis\FilamentShortcutKeys\Core\Resolution\DraftMap;
 use Aristonis\FilamentShortcutKeys\Core\Resolution\KeyReservations;
+use Aristonis\FilamentShortcutKeys\Core\Resolution\LetterClash;
 use Aristonis\FilamentShortcutKeys\Core\Resolution\ResolvedMap;
 use Aristonis\FilamentShortcutKeys\Core\Resolution\ShortcutResolver;
 use Aristonis\FilamentShortcutKeys\Core\Sets\CustomSet;
@@ -19,6 +21,7 @@ use Aristonis\FilamentShortcutKeys\Core\Sets\NavigationSet;
 use Aristonis\FilamentShortcutKeys\Core\Sets\RowActionSet;
 use Aristonis\FilamentShortcutKeys\Core\Sets\ShortcutSetRegistry;
 use Aristonis\FilamentShortcutKeys\Core\Sets\TableSet;
+use Aristonis\FilamentShortcutKeys\Core\ValueObjects\KeyCombo;
 use Aristonis\FilamentShortcutKeys\Core\ValueObjects\ModifierScheme;
 use Aristonis\FilamentShortcutKeys\Exceptions\InvalidModifierSchemeException;
 use Aristonis\FilamentShortcutKeys\Filament\AnyTablePageContextProvider;
@@ -158,6 +161,42 @@ class FilamentShortcutKeysPlugin implements Plugin
 
         return $this->panelWideResolver($panelWideSets, $reserved)
             ->resolve(app(NavigationProvider::class), new NullPageContextProvider, $panelId, $authType, $authId);
+    }
+
+    /**
+     * Why a letter would not work for a navigation shortcut or a custom binding on a map, or null when it
+     * would. Resolved without the cache, since the change is not saved yet.
+     *
+     * @internal
+     *
+     * @param  array<string, array<string, mixed>>  $entries  the map's overrides, by target identity
+     * @param  string  $target  identity of the shortcut that would get the letter
+     */
+    public function letterClash(string $panelId, array $entries, string $target, string $letter): ?LetterClash
+    {
+        $change = ['letter' => $letter];
+        if (str_starts_with($target, 'custom:')) {
+            $change['payload'] = ['route' => '/'];
+        }
+
+        $set = $this->panelWideSets()->get((string) strstr($target, ':', true));
+
+        return $set === null ? null : LetterClash::between(
+            $this->resolveDraft($panelId, $entries),
+            $this->resolveDraft($panelId, [...$entries, $target => $change]),
+            $target,
+            new KeyCombo($set->defaultModifier(), 'Key' . strtoupper($letter)),
+        );
+    }
+
+    /** @param  array<string, array<string, mixed>>  $entries */
+    private function resolveDraft(string $panelId, array $entries): ResolvedMap
+    {
+        $sets = $this->panelWideSets();
+        $reserved = $this->keyReservations($sets, $this->builtInPageSets());
+
+        return (new ShortcutResolver($sets, config('shortcut-keys.overlay', []), new DraftMap($entries), $reserved))
+            ->resolve(app(NavigationProvider::class), new NullPageContextProvider, $panelId);
     }
 
     /**

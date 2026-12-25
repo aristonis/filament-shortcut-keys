@@ -44,6 +44,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- The **Manage shortcuts** page refuses a letter that would not work, and says why: a character outside `a`
+  to `z`, a reserved key, or a letter already given to another shortcut, which it names. Before, it saved
+  the change, and the shortcut kept its old letter or one of the two lost its key.
 - The cheatsheet lists `Enter` and `Delete` only when a row on the page has an edit or delete action.
   Before, a view-only table listed both, and pressing them did nothing.
 - In a right-to-left panel, a key combination in the cheatsheet and on the **Keyboard shortcuts** page

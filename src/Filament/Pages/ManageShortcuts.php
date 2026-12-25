@@ -8,18 +8,23 @@ use Aristonis\FilamentShortcutKeys\Application\SelectActiveMap;
 use Aristonis\FilamentShortcutKeys\Authorization\AuthorityGate;
 use Aristonis\FilamentShortcutKeys\Core\Contracts\ListMaps;
 use Aristonis\FilamentShortcutKeys\Core\Contracts\MapEditor;
+use Aristonis\FilamentShortcutKeys\Core\Contracts\MapRepository;
 use Aristonis\FilamentShortcutKeys\Core\Contracts\MapSelector;
 use Aristonis\FilamentShortcutKeys\Core\Contracts\NavigationProvider;
+use Aristonis\FilamentShortcutKeys\Core\Contracts\PresetReader;
 use Aristonis\FilamentShortcutKeys\Core\Contracts\SystemMapAuthor;
 use Aristonis\FilamentShortcutKeys\Core\Enums\CustomizationMode;
 use Aristonis\FilamentShortcutKeys\Core\Enums\MapType;
+use Aristonis\FilamentShortcutKeys\Core\Resolution\LetterClash;
 use Aristonis\FilamentShortcutKeys\Core\ValueObjects\MapEntryEdit;
 use Aristonis\FilamentShortcutKeys\Core\ValueObjects\MapSummary;
 use Aristonis\FilamentShortcutKeys\Exceptions\AuthoringDeniedException;
 use Aristonis\FilamentShortcutKeys\Exceptions\EditingLockedException;
 use Aristonis\FilamentShortcutKeys\Exceptions\InvalidCustomBindingException;
 use Aristonis\FilamentShortcutKeys\Exceptions\ShortcutKeysException;
+use Aristonis\FilamentShortcutKeys\FilamentShortcutKeysPlugin;
 use BackedEnum;
+use Closure;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Checkbox;
@@ -27,6 +32,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Schemas\Components\Utilities\Get;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -45,6 +51,8 @@ final class ManageShortcuts extends Page
     protected static ?int $navigationSort = 101;
 
     protected string $view = 'filament-shortcut-keys::pages.manage-shortcuts';
+
+    private const LETTER_PATTERN = '/^[a-z]$/i';
 
     /** @var MapSummary[]|null per-render cache; the view and every action option list read the same list */
     private ?array $mapSummaries = null;
@@ -139,7 +147,7 @@ final class ManageShortcuts extends Page
             ->label(trans('filament-shortcut-keys::shortcut-keys.manage.remap'))
             ->schema([
                 Select::make('target')->label(self::fieldLabel('target'))->options($this->targetOptions())->required(),
-                TextInput::make('letter')->label(self::fieldLabel('letter'))->required()->maxLength(1),
+                $this->letterField(fn (Get $get): ?string => $get('target'), fn (): array => $this->ownEntries()),
             ])
             ->action(fn (array $data) => $this->run(function () use ($data): void {
                 [$type, $id] = $this->owner();
@@ -175,7 +183,10 @@ final class ManageShortcuts extends Page
             ->label(trans('filament-shortcut-keys::shortcut-keys.manage.add_custom'))
             ->schema([
                 TextInput::make('name')->label(self::fieldLabel('name'))->required()->maxLength(64),
-                TextInput::make('letter')->label(self::fieldLabel('letter'))->required()->maxLength(1),
+                $this->letterField(
+                    fn (Get $get): ?string => filled($get('name')) ? self::customTarget($get('name')) : null,
+                    fn (): array => $this->ownEntries(),
+                ),
                 Select::make('kind')->label(self::fieldLabel('kind'))
                     ->options((array) trans('filament-shortcut-keys::shortcut-keys.manage.kinds'))
                     ->default('route')->required(),
@@ -187,7 +198,7 @@ final class ManageShortcuts extends Page
                     $type,
                     $id,
                     $this->panelId(),
-                    'custom:' . trim($data['name']),
+                    self::customTarget($data['name']),
                     strtolower(trim($data['letter'])),
                     [$data['kind'] => trim($data['value'])],
                 );
@@ -218,7 +229,10 @@ final class ManageShortcuts extends Page
             ->schema([
                 Select::make('map')->label(self::fieldLabel('map'))->options($this->presetOptions())->required(),
                 Select::make('target')->label(self::fieldLabel('target'))->options($this->targetOptions())->required(),
-                TextInput::make('letter')->label(self::fieldLabel('letter'))->required()->maxLength(1),
+                $this->letterField(
+                    fn (Get $get): ?string => $get('target'),
+                    fn (Get $get): ?array => $this->presetEntries((int) $get('map')),
+                ),
                 Checkbox::make('confirmed')->label(trans('filament-shortcut-keys::shortcut-keys.manage.edit_preset_confirm'))->accepted()->required(),
             ])
             ->action(fn (array $data) => $this->run(function () use ($data): void {
@@ -246,6 +260,67 @@ final class ManageShortcuts extends Page
                 (int) $data['map'],
                 (bool) $data['confirmed'],
             )));
+    }
+
+    /**
+     * A letter that is refused before it is saved when it would not work, or would take the key another
+     * shortcut was given.
+     *
+     * @param  Closure(Get): ?string  $target  identity of the shortcut the form changes, null until it is chosen
+     * @param  Closure(Get): ?array<string, array<string, mixed>>  $entries  overrides of the map the form changes,
+     *                                                                       null when the store cannot tell
+     */
+    private function letterField(Closure $target, Closure $entries): TextInput
+    {
+        return TextInput::make('letter')->label(self::fieldLabel('letter'))->required()->maxLength(1)
+            ->regex(self::LETTER_PATTERN)
+            ->validationMessages(['regex' => trans('filament-shortcut-keys::shortcut-keys.manage.letter_invalid')])
+            ->rule(fn (Get $get): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get, $target, $entries): void {
+                $identity = $target($get);
+
+                if ($identity === null || preg_match(self::LETTER_PATTERN, (string) $value) !== 1) {
+                    return;
+                }
+
+                $overrides = $entries($get);
+                $clash = $overrides === null
+                    ? null
+                    : FilamentShortcutKeysPlugin::get()->letterClash($this->panelId(), $overrides, $identity, (string) $value);
+
+                if ($clash !== null) {
+                    $fail($this->clashMessage($clash));
+                }
+            });
+    }
+
+    private function clashMessage(LetterClash $clash): string
+    {
+        if ($clash->holder === null) {
+            return trans('filament-shortcut-keys::shortcut-keys.manage.letter_unavailable');
+        }
+
+        return trans('filament-shortcut-keys::shortcut-keys.manage.letter_taken', [
+            'shortcut' => $this->targetOptions()[$clash->holder->identity()] ?? $clash->holder->structureKey,
+        ]);
+    }
+
+    /** @return array<string, array<string, mixed>> the overrides of the acting user's active map */
+    private function ownEntries(): array
+    {
+        return app(MapRepository::class)->activeMap(...[...$this->owner(), $this->panelId()])->entries;
+    }
+
+    /** @return array<string, array<string, mixed>>|null */
+    private function presetEntries(int $mapId): ?array
+    {
+        $store = app(SystemMapAuthor::class);
+
+        return $store instanceof PresetReader ? $store->presetEntries($this->panelId(), $mapId) : null;
+    }
+
+    private static function customTarget(string $name): string
+    {
+        return 'custom:' . trim($name);
     }
 
     /** Without an explicit label Filament humanizes the field name, which is always English. */
@@ -297,9 +372,15 @@ final class ManageShortcuts extends Page
     /** @return array<string, string> target identity => label, for the navigation shortcuts a user can remap */
     private function targetOptions(): array
     {
+        $overlay = config('shortcut-keys.overlay', []);
         $options = [];
         foreach (app(NavigationProvider::class)->items($this->panelId()) as $item) {
-            $options['navigation:' . $item->structureKey] = $item->label;
+            $identity = 'navigation:' . $item->structureKey;
+
+            // The config has the last word on a shortcut it turns off, so no change here could bring it back.
+            if (! ($overlay[$identity]['disabled'] ?? false)) {
+                $options[$identity] = $item->label;
+            }
         }
 
         return $options;
