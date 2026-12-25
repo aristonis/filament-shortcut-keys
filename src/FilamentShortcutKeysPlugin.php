@@ -13,6 +13,7 @@ use Aristonis\FilamentShortcutKeys\Core\Resolution\CompositeResolver;
 use Aristonis\FilamentShortcutKeys\Core\Resolution\DraftMap;
 use Aristonis\FilamentShortcutKeys\Core\Resolution\KeyReservations;
 use Aristonis\FilamentShortcutKeys\Core\Resolution\LetterClash;
+use Aristonis\FilamentShortcutKeys\Core\Resolution\RememberedMap;
 use Aristonis\FilamentShortcutKeys\Core\Resolution\ResolvedMap;
 use Aristonis\FilamentShortcutKeys\Core\Resolution\ShortcutResolver;
 use Aristonis\FilamentShortcutKeys\Core\Sets\CustomSet;
@@ -115,19 +116,20 @@ class FilamentShortcutKeysPlugin implements Plugin
                 // the app's locale middleware has run, long after plugins register.
                 [$panelWideSets, $pageSets, $reserved] = $this->assembleSets();
 
-                // The navigation map is page-independent, so it is cached once and shared across every
-                // page; the page's own sets are cheap and page-specific, so they are resolved fresh and
-                // merged in.
-                $resolver = new CompositeResolver(
-                    $this->panelWideResolver($panelWideSets, $reserved),
-                    $this->pageResolver($pageSets, $reserved),
-                );
-                $handlerBySet = $this->handlerBySet($panelWideSets, $pageSets);
-
                 [$authType, $authId] = $this->owner(Filament::auth()->user());
                 $navigation = app(NavigationProvider::class);
                 $pageContext = new FilamentPageContextProvider($page);
                 $panelId = $panel->getId();
+                $maps = new RememberedMap(app(MapRepository::class));
+
+                // The navigation map is page-independent, so it is cached once and shared across every
+                // page; the page's own sets are cheap and page-specific, so they are resolved fresh and
+                // merged in.
+                $resolver = new CompositeResolver(
+                    $this->panelWideResolver($panelWideSets, $reserved, $maps),
+                    $this->pageResolver($pageSets, $reserved, $maps),
+                );
+                $handlerBySet = $this->handlerBySet($panelWideSets, $pageSets);
 
                 $map = $resolver->resolve($navigation, $pageContext, $panelId, $authType, $authId);
 
@@ -156,10 +158,11 @@ class FilamentShortcutKeysPlugin implements Plugin
     public function resolvePanelWideMap(string $panelId, ?Authenticatable $user): ResolvedMap
     {
         $panelWideSets = $this->panelWideSets();
-        $reserved = $this->keyReservations($panelWideSets, $this->builtInPageSets());
         [$authType, $authId] = $this->owner($user);
+        $maps = new RememberedMap(app(MapRepository::class));
+        $reserved = $this->keyReservations($panelWideSets, $this->builtInPageSets());
 
-        return $this->panelWideResolver($panelWideSets, $reserved)
+        return $this->panelWideResolver($panelWideSets, $reserved, $maps)
             ->resolve(app(NavigationProvider::class), new NullPageContextProvider, $panelId, $authType, $authId);
     }
 
@@ -209,7 +212,7 @@ class FilamentShortcutKeysPlugin implements Plugin
         [, $pageSets, $reserved] = $this->assembleSets();
         [$authType, $authId] = $this->owner($user);
 
-        return $this->pageResolver($pageSets, $reserved)
+        return $this->pageResolver($pageSets, $reserved, app(MapRepository::class))
             ->resolve(app(NavigationProvider::class), new AnyTablePageContextProvider, $panelId, $authType, $authId);
     }
 
@@ -393,21 +396,20 @@ class FilamentShortcutKeysPlugin implements Plugin
     }
 
     /** @param  array<string, string[]>  $reserved */
-    private function pageResolver(ShortcutSetRegistry $pageSets, array $reserved): Resolver
+    private function pageResolver(ShortcutSetRegistry $pageSets, array $reserved, MapRepository $maps): Resolver
     {
         return new ShortcutResolver(
             $pageSets,
             config('shortcut-keys.overlay', []),
-            app(MapRepository::class),
+            $maps,
             $reserved,
             $this->claimedRowActionCodes($pageSets),
         );
     }
 
     /** @param  array<string, string[]>  $reserved */
-    private function panelWideResolver(ShortcutSetRegistry $panelWideSets, array $reserved): Resolver
+    private function panelWideResolver(ShortcutSetRegistry $panelWideSets, array $reserved, MapRepository $maps): Resolver
     {
-        $maps = app(MapRepository::class);
         $overlay = config('shortcut-keys.overlay', []);
 
         return new CachedResolver(
