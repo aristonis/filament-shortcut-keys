@@ -39,6 +39,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- The cheatsheet lists `Enter` and `Delete` only when a row on the page has an edit or delete action.
+  Before, a view-only table listed both, and pressing them did nothing.
 - In a right-to-left panel, a key combination in the cheatsheet and on the **Keyboard shortcuts** page
   now reads `Alt` `Shift` `D`. Before, the keys were shown in reverse. A cheatsheet or page view you
   published keeps the old order until you publish it again.

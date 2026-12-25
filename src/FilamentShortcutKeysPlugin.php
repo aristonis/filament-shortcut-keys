@@ -89,9 +89,8 @@ class FilamentShortcutKeysPlugin implements Plugin
                     return '';
                 }
 
-                // The sets are assembled here rather than at registration because the panel's text
-                // direction depends on the request locale, which is only settled once the app's
-                // locale middleware has run — long after plugins register.
+                // The panel's text direction depends on the request locale, which is settled only once
+                // the app's locale middleware has run, long after plugins register.
                 [$panelWideSets, $pageSets, $reserved] = $this->assembleSets();
 
                 // The navigation map is page-independent, so it is cached once and shared across every
@@ -246,8 +245,8 @@ class FilamentShortcutKeysPlugin implements Plugin
     /**
      * Every registered row action's key, in its pool. A row action is emitted only where a table has
      * it, so without this a header action would take that letter on one page and lose it on the next,
-     * and a page that gains a relation manager would rekey its header actions. Claimed rather than
-     * reserved, so an overlay pin can still take one of these keys.
+     * and a page that gains a relation manager would rekey its header actions. The keys are only
+     * claimed, so an overlay pin can still take one.
      *
      * @return array<string, string[]>
      */
@@ -312,8 +311,7 @@ class FilamentShortcutKeysPlugin implements Plugin
 
     /**
      * The modifier scheme a developer configured for a set, or null to keep the set's convention.
-     * A set the config never mentions is left alone, so removing a key restores the default rather
-     * than silently turning the shortcuts into bare letters.
+     * A set the config never mentions is left alone, so removing a key restores the default.
      */
     private function configuredModifier(string $set): ?ModifierScheme
     {
@@ -369,7 +367,7 @@ class FilamentShortcutKeysPlugin implements Plugin
 
     /**
      * Maps each set key to the client handler that fires it, so the browser can route a group by its
-     * handler rather than its name (a custom row-action set is fired by the table handler).
+     * handler: a custom row-action set is fired by the table handler.
      *
      * @return array<string, string>
      */
@@ -392,7 +390,7 @@ class FilamentShortcutKeysPlugin implements Plugin
             $this->navigationLabels($navigation, $panelId),
             $this->actionLabels($pageContext),
             (array) trans('filament-shortcut-keys::shortcut-keys.table_behaviors'),
-            $this->unverifiedRowActions($map, $pageContext),
+            $this->presenceSelectors($map, $pageContext),
         );
 
         return view('filament-shortcut-keys::overlay', [
@@ -402,30 +400,29 @@ class FilamentShortcutKeysPlugin implements Plugin
     }
 
     /**
-     * Row actions the page could not check because they may live on a nested table, each with the
-     * control the cheatsheet looks for before it shows the row.
+     * Rows for a control the page may not have, each with the selector the cheatsheet looks for before
+     * it shows the row. Edit and delete keep their key on every table, so any table can lack them. A
+     * registered row action is in doubt only when it may live on a nested table.
      *
      * @return array<string, string> target identity => selector
      */
-    private function unverifiedRowActions(ResolvedMap $map, PageContextProvider $pageContext): array
+    private function presenceSelectors(ResolvedMap $map, PageContextProvider $pageContext): array
     {
-        if (! $pageContext->hasNestedTables()) {
-            return [];
-        }
-
-        $known = array_map(fn ($action) => 'row-action:' . $action->name, $pageContext->rowActions());
+        $listed = array_map(fn ($action) => $action->name, $pageContext->rowActions());
         $selectors = [];
 
         foreach ($map->groups() as $group) {
-            if ($group->setKey !== 'row-action') {
-                continue;
-            }
-
             foreach ($group->bindings as $binding) {
-                $identity = $binding->target->identity();
+                $name = $binding->target->structureKey;
 
-                if (! in_array($identity, $known, true)) {
-                    $selectors[$identity] = FilamentPageContextProvider::rowActionSelector($binding->target->structureKey);
+                $mayBeMissing = match ($group->setKey) {
+                    'table' => in_array($name, TableSet::RESERVED_RECORD_ACTIONS, true),
+                    'row-action' => $pageContext->hasNestedTables() && ! in_array($name, $listed, true),
+                    default => false,
+                };
+
+                if ($mayBeMissing) {
+                    $selectors[$binding->target->identity()] = FilamentPageContextProvider::rowActionSelector($name);
                 }
             }
         }

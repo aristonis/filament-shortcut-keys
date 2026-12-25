@@ -74,7 +74,8 @@ there to click:
 - **The route is refused.** A custom binding pointing at a page the admin cannot open navigates there
   and gets a 403. Also intended.
 - **The table does not expose that action.** `Enter` needs an edit action on the row, `Delete` a delete
-  action, `/` a searchable column. Without them the key has no target.
+  action, `/` a searchable column. Without them the key has no target, and the cheatsheet leaves `Enter` and
+  `Delete` out.
 - **No row is focused.** Row actions dispatch against the focused row. Start the cursor with `J` or `K`
   first.
 - **The arrow keys scroll the page instead of moving rows.** By design: they move the cursor only while

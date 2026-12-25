@@ -37,3 +37,9 @@ it('shows a row action on the key the panel default map gives it', function () {
         ->assertOk()
         ->assertSeeInOrder(['Approve', 'X', 'Reject']);
 });
+
+it('keeps the edit and delete keys in the list, which describes every table', function () {
+    $this->get(ShortcutReference::getUrl())
+        ->assertOk()
+        ->assertSeeInOrder(['Table', 'Enter', 'Delete', 'Row actions']);
+});

@@ -61,7 +61,34 @@ it('lets the cheatsheet hide a nested row action the page turns out not to have'
 it('marks no cheatsheet row on a page whose own table lists its actions', function () {
     $overlay = renderedOverlay((string) $this->get('/admin/orders')->assertOk()->getContent());
 
-    expect($overlay)->not->toContain('data-fsk-presence');
+    expect($overlay)->toContain('Approve')
+        ->not->toContain('.actions.approve.')
+        ->not->toContain('.actions.reject.');
+});
+
+it('lets the cheatsheet hide the edit and delete keys on a table without those actions', function (string $url) {
+    $overlay = renderedOverlay((string) $this->get($url)->assertOk()->getContent());
+
+    preg_match_all('/data-fsk-presence="([^"]*\.actions\.(?:edit|delete)\.[^"]*)"/', $overlay, $marked);
+
+    expect(array_map('html_entity_decode', $marked[1]))->toBe([
+        FilamentPageContextProvider::rowActionSelector('edit'),
+        FilamentPageContextProvider::rowActionSelector('delete'),
+    ]);
+})->with(['its own table' => '/admin/orders', 'a table widget' => '/admin']);
+
+it('finds the edit and delete controls only on a table that has them', function () {
+    Order::create(['name' => 'Probe order']);
+    $edit = FilamentPageContextProvider::rowActionSelector('edit');
+    $delete = FilamentPageContextProvider::rowActionSelector('delete');
+
+    $orders = (string) $this->get('/admin/orders')->assertOk()->getContent();
+    $widget = Livewire::test(PendingOrders::class)->html();
+
+    expect(SelectorProbe::countMatches($orders, $edit))->toBe(1)
+        ->and(SelectorProbe::countMatches($orders, $delete))->toBe(1)
+        ->and(SelectorProbe::countMatches($widget, $edit))->toBe(0)
+        ->and(SelectorProbe::countMatches($widget, $delete))->toBe(0);
 });
 
 /**
