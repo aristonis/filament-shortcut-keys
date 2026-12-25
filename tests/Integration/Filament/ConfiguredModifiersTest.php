@@ -2,6 +2,8 @@
 
 use Aristonis\FilamentShortcutKeys\Exceptions\InvalidModifierSchemeException;
 use Aristonis\FilamentShortcutKeys\Filament\Pages\ShortcutReference;
+use Aristonis\FilamentShortcutKeys\FilamentShortcutKeysPlugin;
+use Aristonis\FilamentShortcutKeys\Tests\Support\Factories\ShortcutMapFactory;
 use Aristonis\FilamentShortcutKeys\Tests\Support\Resources\OrderResource;
 
 /** Renders a panel page and returns the innermost throwable, since Blade wraps what a render hook throws. */
@@ -211,4 +213,61 @@ it('leaves single-key letters alone when a shifted table key is pinned', functio
     config()->set('shortcut-keys.overlay', ['table:select-all' => ['letter' => 'r']]);
 
     expect(array_column($rowKeys(), 'code', 'target'))->toBe($before);
+});
+
+/** @return array<string, string> target => key code, on the orders page */
+function orderPageCodes(): array
+{
+    return collect(injectedKeymap((string) test()->get('/admin/orders')->assertOk()->getContent()))
+        ->flatMap(fn (array $group): array => $group['bindings'])
+        ->pluck('code', 'target')
+        ->all();
+}
+
+it('keeps navigation off a letter the overlay gave to a table key on the same modifiers', function (array $orders) {
+    $navigation = 'navigation:' . OrderResource::class;
+    config()->set('shortcut-keys.modifiers.navigation', ['alt']);
+    config()->set('shortcut-keys.modifiers.table', ['alt']);
+    config()->set('shortcut-keys.overlay', ['table:search' => ['letter' => 'o'], $navigation => $orders]);
+
+    $codes = orderPageCodes();
+
+    expect($codes['table:search'])->toBe('KeyO')
+        ->and($codes[$navigation])->not->toBe('KeyO');
+})->with([
+    'automatic navigation letter' => [[]],
+    'navigation pinned to the same letter' => [['letter' => 'o']],
+]);
+
+it('keeps navigation off a letter the active map gave to a table key', function () {
+    config()->set('shortcut-keys.modifiers.navigation', ['alt']);
+    config()->set('shortcut-keys.modifiers.table', ['alt']);
+    ShortcutMapFactory::new()->default('admin')->create()
+        ->entries()->create(['target' => 'table:search', 'letter' => 'o', 'disabled' => false]);
+
+    $codes = orderPageCodes();
+
+    expect($codes['table:search'])->toBe('KeyO')
+        ->and($codes['navigation:' . OrderResource::class])->not->toBe('KeyO');
+});
+
+it('leaves a letter to navigation when the table key pinned to it is off or on other modifiers', function (array $modifiers, array $rule) {
+    config()->set('shortcut-keys.modifiers.navigation', ['alt']);
+    config()->set('shortcut-keys.modifiers.table', $modifiers);
+    config()->set('shortcut-keys.overlay', ['table:search' => $rule]);
+
+    expect(orderPageCodes()['navigation:' . OrderResource::class])->toBe('KeyO');
+})->with([
+    'turned off' => [['alt'], ['letter' => 'o', 'disabled' => true]],
+    'other modifiers' => [[], ['letter' => 'o']],
+]);
+
+it('refuses on the manage page a letter the overlay gave to a table key', function () {
+    config()->set('shortcut-keys.modifiers.navigation', ['alt']);
+    config()->set('shortcut-keys.modifiers.table', ['alt']);
+    config()->set('shortcut-keys.overlay', ['table:search' => ['letter' => 'x']]);
+
+    $clash = FilamentShortcutKeysPlugin::get()->letterClash('admin', [], 'navigation:' . OrderResource::class, 'x');
+
+    expect($clash)->not->toBeNull();
 });

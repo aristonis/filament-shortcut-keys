@@ -126,7 +126,11 @@ class FilamentShortcutKeysPlugin implements Plugin
                 // page; the page's own sets are cheap and page-specific, so they are resolved fresh and
                 // merged in.
                 $resolver = new CompositeResolver(
-                    $this->panelWideResolver($panelWideSets, $reserved, $maps),
+                    $this->panelWideResolver(
+                        $panelWideSets,
+                        $this->withTableLetters($reserved, $maps->activeMap($authType, $authId, $panelId)->entries),
+                        $maps,
+                    ),
                     $this->pageResolver($pageSets, $reserved, $maps),
                 );
                 $handlerBySet = $this->handlerBySet($panelWideSets, $pageSets);
@@ -160,7 +164,10 @@ class FilamentShortcutKeysPlugin implements Plugin
         $panelWideSets = $this->panelWideSets();
         [$authType, $authId] = $this->owner($user);
         $maps = new RememberedMap(app(MapRepository::class));
-        $reserved = $this->keyReservations($panelWideSets, $this->builtInPageSets());
+        $reserved = $this->withTableLetters(
+            $this->keyReservations($panelWideSets, $this->builtInPageSets()),
+            $maps->activeMap($authType, $authId, $panelId)->entries,
+        );
 
         return $this->panelWideResolver($panelWideSets, $reserved, $maps)
             ->resolve(app(NavigationProvider::class), new NullPageContextProvider, $panelId, $authType, $authId);
@@ -196,7 +203,7 @@ class FilamentShortcutKeysPlugin implements Plugin
     private function resolveDraft(string $panelId, array $entries): ResolvedMap
     {
         $sets = $this->panelWideSets();
-        $reserved = $this->keyReservations($sets, $this->builtInPageSets());
+        $reserved = $this->withTableLetters($this->keyReservations($sets, $this->builtInPageSets()), $entries);
 
         return (new ShortcutResolver($sets, config('shortcut-keys.overlay', []), new DraftMap($entries), $reserved))
             ->resolve(app(NavigationProvider::class), new NullPageContextProvider, $panelId);
@@ -301,6 +308,39 @@ class FilamentShortcutKeysPlugin implements Plugin
         }
 
         return KeyReservations::for([...$panelWide, ...$builtInPageSets]);
+    }
+
+    /**
+     * The reserved keys plus every letter the config or the active map moves a table key to. The
+     * table's own keys are reserved already, but a moved one is known only from its rule. Only the
+     * panel-wide sets get this list: the page resolver has to be free to give the table that letter.
+     *
+     * @param  array<string, string[]>  $reserved
+     * @param  array<string, array<string, mixed>>  $entries  the active map's overrides, by target identity
+     * @return array<string, string[]>
+     */
+    private function withTableLetters(array $reserved, array $entries): array
+    {
+        [, $table] = $this->builtInPageSets();
+        $overlay = config('shortcut-keys.overlay', []);
+
+        foreach (TableSet::behaviors() as $behavior) {
+            $pinned = $overlay['table:' . $behavior] ?? [];
+            $saved = $entries['table:' . $behavior] ?? [];
+
+            if (($pinned['disabled'] ?? false) || ($saved['disabled'] ?? false)) {
+                continue;
+            }
+
+            // The saved letter wins, but not if the resolver turns it down, so both are kept free.
+            foreach ([$pinned['letter'] ?? null, $saved['letter'] ?? null] as $letter) {
+                if (is_string($letter) && preg_match('/^[a-z]$/i', $letter)) {
+                    $reserved[$table->modifierFor($behavior)->toString()][] = 'Key' . strtoupper($letter);
+                }
+            }
+        }
+
+        return $reserved;
     }
 
     /**

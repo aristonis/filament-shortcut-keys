@@ -76,6 +76,8 @@ code, and to stored ones after the overlay or `modifiers` changed.
 - **The letter falls on a reserved key in that pool** (`g`, `j`, `k` or another table key among bare
   keys). The override is stored but ignored, and the shortcut keeps its automatic letter.
 - **The letter is not a–z.** Ignored during resolution; the shortcut keeps its automatic letter.
+- **A table key was moved to that letter**, by the overlay or by the map, and the table shares the pool. The
+  table keeps the key and the navigation or custom shortcut gets an automatic letter.
 - **Another forced letter already holds that key** in the same pool: an overlay pin, another stored
   remap, or a row action's letter (row actions are lettered before the map applies, so theirs count
   as forced). The earlier one in resolution order keeps the key and the later shortcut is dropped;

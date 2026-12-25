@@ -53,6 +53,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - A page loads the active shortcut map once. Before, it loaded the same map twice, or three times when the
   keymap was not cached yet, with up to nine queries where three are enough.
+- A navigation shortcut or a custom binding no longer gets the same key as a table key that you moved to
+  that letter, when the two use the same modifiers. The table key keeps the letter, and the other shortcut
+  gets another one. The default modifiers were not affected.
 - When `authorize` names a gate ability, a policy that Laravel matches to the panel ID can no longer answer
   in its place. Before, a method of that policy named like the ability decided who could edit the shared
   presets, even when the ability said no. If you registered a policy for the panel ID with `Gate::policy()`
