@@ -2,7 +2,7 @@
 
 namespace Aristonis\FilamentShortcutKeys\Exceptions;
 
-final class InvalidCustomBindingException extends ShortcutKeysException
+final class InvalidCustomBindingException extends \RuntimeException implements ShortcutKeysException
 {
     public static function forReason(string $reason): self
     {

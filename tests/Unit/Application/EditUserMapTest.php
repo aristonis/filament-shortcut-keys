@@ -3,6 +3,8 @@
 use Aristonis\FilamentShortcutKeys\Application\EditUserMap;
 use Aristonis\FilamentShortcutKeys\Exceptions\EditingLockedException;
 use Aristonis\FilamentShortcutKeys\Exceptions\InvalidCustomBindingException;
+use Aristonis\FilamentShortcutKeys\Exceptions\InvalidMapEditException;
+use Aristonis\FilamentShortcutKeys\Exceptions\ShortcutKeysException;
 use Aristonis\FilamentShortcutKeys\Tests\Fakes\InMemoryMapEditor;
 
 function personalEditor(InMemoryMapEditor $editor): EditUserMap
@@ -106,3 +108,51 @@ it('blocks every edit in locked mode', function () {
     expect($editor->saved)->toBeEmpty()
         ->and($editor->removed)->toBeEmpty();
 });
+
+it('refuses to save a letter that no key could use', function (string $letter) {
+    $editor = new InMemoryMapEditor;
+
+    expect(fn () => personalEditor($editor)->remap('App\\User', '1', 'admin', 'navigation:orders', $letter))
+        ->toThrow(InvalidMapEditException::class);
+    expect(fn () => personalEditor($editor)->addCustomBinding('App\\User', '1', 'admin', 'custom:x', $letter, ['route' => '/x']))
+        ->toThrow(InvalidMapEditException::class);
+
+    expect($editor->saved)->toBeEmpty();
+})->with(['accented' => 'é', 'two characters' => '12', 'digit' => '1', 'empty' => '', 'trailing newline' => "a\n"]);
+
+it('refuses to save a target that names no set or no shortcut', function (string $target) {
+    $editor = new InMemoryMapEditor;
+
+    expect(fn () => personalEditor($editor)->remap('App\\User', '1', 'admin', $target, 'x'))->toThrow(InvalidMapEditException::class);
+    expect(fn () => personalEditor($editor)->disable('App\\User', '1', 'admin', $target))->toThrow(InvalidMapEditException::class);
+
+    expect($editor->saved)->toBeEmpty();
+})->with(['no set' => 'orders', 'empty set' => ':orders', 'empty name' => 'navigation:', 'empty' => '']);
+
+it('accepts an uppercase letter and a custom name with spaces', function () {
+    $editor = new InMemoryMapEditor;
+
+    personalEditor($editor)->addCustomBinding('App\\User', '1', 'admin', 'custom:My report', 'R', ['route' => '/x']);
+
+    expect($editor->saved)->toHaveCount(1);
+});
+
+it('still removes a stored change whose target is malformed, so a bad row can be cleaned up', function () {
+    $editor = new InMemoryMapEditor;
+
+    personalEditor($editor)->enable('App\\User', '1', 'admin', 'orders');
+
+    expect($editor->removed[0]['target'])->toBe('orders');
+});
+
+it('refuses a bad edit with an exception that the package type catches', function () {
+    expect(InvalidMapEditException::forLetter('é'))->toBeInstanceOf(ShortcutKeysException::class);
+});
+
+it('keeps line breaks and broken bytes of a refused value out of the message, which may be logged', function (string $value) {
+    foreach ([InvalidMapEditException::forLetter($value), InvalidMapEditException::forTarget($value)] as $exception) {
+        expect($exception->getMessage())->toContain('forged')
+            ->not->toContain("\n")
+            ->not->toContain("\xB1");
+    }
+})->with(['line break' => "x\nforged", 'broken bytes' => "\xB1forged"]);

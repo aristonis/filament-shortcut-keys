@@ -2,6 +2,8 @@
 
 use Aristonis\FilamentShortcutKeys\Core\Enums\MapType;
 use Aristonis\FilamentShortcutKeys\Core\ValueObjects\MapEntryEdit;
+use Aristonis\FilamentShortcutKeys\Exceptions\ShortcutKeysException;
+use Aristonis\FilamentShortcutKeys\Exceptions\ShortcutMapNotFoundException;
 use Aristonis\FilamentShortcutKeys\Exceptions\SystemMapPayloadNotAllowedException;
 use Aristonis\FilamentShortcutKeys\Models\ShortcutMap;
 use Aristonis\FilamentShortcutKeys\Persistence\EloquentSystemMapAuthor;
@@ -122,3 +124,24 @@ it('keeps the previous default when the new one is refused', function () {
 
     expect($previous->fresh()->default_marker)->toBe('admin');
 });
+
+it('reports a map it cannot reach with the package exception, which Laravel still turns into a 404', function (Closure $write) {
+    $foreign = ShortcutMapFactory::new()->create(['panel_id' => 'reports']);
+
+    try {
+        $write(new EloquentSystemMapAuthor, $foreign->id);
+    } catch (ShortcutMapNotFoundException $exception) {
+        expect($exception)->toBeInstanceOf(ShortcutKeysException::class)
+            ->toBeInstanceOf(ModelNotFoundException::class)
+            ->and($exception->getIds())->toBe([$foreign->id])
+            ->and($exception->getMessage())->toContain('admin');
+
+        return;
+    }
+
+    $this->fail('a map of another panel was accepted');
+})->with([
+    'edit' => [fn (EloquentSystemMapAuthor $author, int $id) => $author->saveEntry('admin', $id, new MapEntryEdit('navigation:orders', 'o', false))],
+    'clone' => [fn (EloquentSystemMapAuthor $author, int $id) => $author->clonePreset('admin', $id)],
+    'make default' => [fn (EloquentSystemMapAuthor $author, int $id) => $author->makeDefault('admin', $id)],
+]);

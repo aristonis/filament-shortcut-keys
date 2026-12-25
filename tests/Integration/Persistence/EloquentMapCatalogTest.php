@@ -1,6 +1,8 @@
 <?php
 
 use Aristonis\FilamentShortcutKeys\Core\Enums\MapType;
+use Aristonis\FilamentShortcutKeys\Exceptions\ShortcutKeysException;
+use Aristonis\FilamentShortcutKeys\Exceptions\ShortcutMapNotFoundException;
 use Aristonis\FilamentShortcutKeys\Models\ShortcutMapSelection;
 use Aristonis\FilamentShortcutKeys\Persistence\EloquentMapCatalog;
 use Aristonis\FilamentShortcutKeys\Tests\Support\Factories\ShortcutMapFactory;
@@ -84,4 +86,13 @@ it('refuses to select another user\'s custom map', function () {
 
     expect(fn () => (new EloquentMapCatalog)->select($user->getMorphClass(), (string) $user->getKey(), 'admin', $theirs->id))
         ->toThrow(ModelNotFoundException::class);
+});
+
+it('reports a map the owner cannot select with the package exception', function () {
+    $user = catalogUser();
+    $foreign = ShortcutMapFactory::new()->create(['panel_id' => 'reports']);
+
+    expect(fn () => (new EloquentMapCatalog)->select($user->getMorphClass(), (string) $user->getKey(), 'admin', $foreign->id))
+        ->toThrow(ShortcutMapNotFoundException::class);
+    expect(is_a(ShortcutMapNotFoundException::class, ShortcutKeysException::class, true))->toBeTrue();
 });

@@ -2,7 +2,7 @@
 
 namespace Aristonis\FilamentShortcutKeys\Exceptions;
 
-final class EditingLockedException extends ShortcutKeysException
+final class EditingLockedException extends \RuntimeException implements ShortcutKeysException
 {
     public static function forPanel(string $panelId): self
     {

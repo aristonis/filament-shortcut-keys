@@ -6,6 +6,7 @@ use Aristonis\FilamentShortcutKeys\Core\Contracts\PresetReader;
 use Aristonis\FilamentShortcutKeys\Core\Contracts\SystemMapAuthor;
 use Aristonis\FilamentShortcutKeys\Core\Enums\MapType;
 use Aristonis\FilamentShortcutKeys\Core\ValueObjects\MapEntryEdit;
+use Aristonis\FilamentShortcutKeys\Exceptions\ShortcutMapNotFoundException;
 use Aristonis\FilamentShortcutKeys\Exceptions\SystemMapPayloadNotAllowedException;
 use Aristonis\FilamentShortcutKeys\Models\ShortcutMap;
 use Illuminate\Support\Facades\DB;
@@ -117,7 +118,7 @@ final class EloquentSystemMapAuthor implements PresetReader, SystemMapAuthor
             ->where('panel_id', $panelId)
             ->where('type', MapType::SYSTEM)
             ->when($forUpdate, fn ($query) => $query->lockForUpdate())
-            ->firstOrFail();
+            ->first() ?? throw ShortcutMapNotFoundException::inPanel($mapId, $panelId);
     }
 
     private function bumpVersion(ShortcutMap $map): void

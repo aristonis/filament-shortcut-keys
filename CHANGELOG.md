@@ -40,6 +40,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   unless Composer already runs `filament:upgrade`: the old script does not open the new cheatsheet.
 - The page behind the open cheatsheet is `inert`: the mouse and a screen reader's browse mode no longer
   reach it.
+- Saving a change from code with `EditUserMap` or `AuthorSystemMap` throws `InvalidMapEditException` when
+  the letter is not one of `a` to `z`, or the target is not written as `set:name`. Before, the change was
+  stored and did nothing. `EditUserMap::enable()` still takes any target, so you can remove such a change.
+- `ShortcutKeysException` is now an interface. Catching it works as before; only a class of your own that
+  extends it has to implement it instead.
 
 ### Deprecated
 
@@ -56,6 +61,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - A navigation shortcut or a custom binding no longer gets the same key as a table key that you moved to
   that letter, when the two use the same modifiers. The table key keeps the letter, and the other shortcut
   gets another one. The default modifiers were not affected.
+- A map that does not exist in the panel is reported with `ShortcutMapNotFoundException`, so catching
+  `ShortcutKeysException` covers it too. It is still a `ModelNotFoundException`.
 - When `authorize` names a gate ability, a policy that Laravel matches to the panel ID can no longer answer
   in its place. Before, a method of that policy named like the ability decided who could edit the shared
   presets, even when the ability said no. If you registered a policy for the panel ID with `Gate::policy()`

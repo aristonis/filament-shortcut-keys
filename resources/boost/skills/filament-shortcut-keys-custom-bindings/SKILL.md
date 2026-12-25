@@ -70,12 +70,13 @@ it cannot displace a real shortcut.
 
 ## When a stored edit does nothing
 
-The **Manage shortcuts** forms refuse these letters with a message. They still happen to edits saved from
-code, and to stored ones after the overlay or `modifiers` changed.
+A letter outside a–z, or a target not written as `set:name`, is refused when it is saved from code, with
+`InvalidMapEditException`. The **Manage shortcuts** forms also refuse a letter that is reserved or taken.
+The cases below still happen to edits saved from code, and to stored ones after the overlay or `modifiers`
+changed.
 
 - **The letter falls on a reserved key in that pool** (`g`, `j`, `k` or another table key among bare
   keys). The override is stored but ignored, and the shortcut keeps its automatic letter.
-- **The letter is not a–z.** Ignored during resolution; the shortcut keeps its automatic letter.
 - **A table key was moved to that letter**, by the overlay or by the map, and the table shares the pool. The
   table keeps the key and the navigation or custom shortcut gets an automatic letter.
 - **Another forced letter already holds that key** in the same pool: an overlay pin, another stored
@@ -101,4 +102,5 @@ use Aristonis\FilamentShortcutKeys\Core\Contracts\MapSelector;
 ```
 
 One active map per admin per panel, enforced by a unique constraint. Selecting a map that is neither a
-system map for that panel nor the admin's own custom map gets a not-found.
+system map for that panel nor the admin's own custom map gets a
+`ShortcutMapNotFoundException`, which is also Laravel's `ModelNotFoundException`.

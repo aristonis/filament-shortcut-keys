@@ -2,7 +2,7 @@
 
 namespace Aristonis\FilamentShortcutKeys\Exceptions;
 
-final class SystemMapPayloadNotAllowedException extends ShortcutKeysException
+final class SystemMapPayloadNotAllowedException extends \RuntimeException implements ShortcutKeysException
 {
     public static function forTarget(string $target): self
     {

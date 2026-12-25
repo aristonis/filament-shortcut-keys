@@ -340,8 +340,8 @@ final class ManageShortcuts extends Page
         } catch (ShortcutKeysException $exception) {
             Notification::make()->title($this->refusalMessage($exception))->danger()->send();
         } catch (ModelNotFoundException | QueryException) {
-            // A tampered or stale map id, or two selections saved at the same moment, ends up here.
-            // The framework's message can hold a query, so the admin sees only the generic text.
+            // A failed query, or a record that went missing during the write. The framework's message
+            // can hold a query, so the admin sees only the generic text.
             Notification::make()->title(trans('filament-shortcut-keys::shortcut-keys.manage.failed'))->danger()->send();
         }
     }

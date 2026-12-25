@@ -2,7 +2,7 @@
 
 namespace Aristonis\FilamentShortcutKeys\Exceptions;
 
-final class ConfirmationRequiredException extends ShortcutKeysException
+final class ConfirmationRequiredException extends \RuntimeException implements ShortcutKeysException
 {
     public static function forSystemMap(int $mapId): self
     {

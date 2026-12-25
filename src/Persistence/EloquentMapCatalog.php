@@ -6,6 +6,7 @@ use Aristonis\FilamentShortcutKeys\Core\Contracts\ListMaps;
 use Aristonis\FilamentShortcutKeys\Core\Contracts\MapSelector;
 use Aristonis\FilamentShortcutKeys\Core\Enums\MapType;
 use Aristonis\FilamentShortcutKeys\Core\ValueObjects\MapSummary;
+use Aristonis\FilamentShortcutKeys\Exceptions\ShortcutMapNotFoundException;
 use Aristonis\FilamentShortcutKeys\Models\ShortcutMap;
 use Aristonis\FilamentShortcutKeys\Models\ShortcutMapSelection;
 use Illuminate\Database\Eloquent\Builder;
@@ -41,7 +42,8 @@ final class EloquentMapCatalog implements ListMaps, MapSelector
     {
         // Scope the lookup so an owner can only select a system preset or their OWN custom map in
         // this panel; anything else (another panel, another user's map) comes back as not found.
-        $map = $this->selectableMaps($authType, $authId, $panelId)->whereKey($mapId)->firstOrFail();
+        $map = $this->selectableMaps($authType, $authId, $panelId)->whereKey($mapId)->first()
+            ?? throw ShortcutMapNotFoundException::inPanel($mapId, $panelId);
 
         ShortcutMapSelection::query()->updateOrCreate(
             ['authenticatable_type' => $authType, 'authenticatable_id' => $authId, 'panel_id' => $panelId],

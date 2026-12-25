@@ -2,7 +2,7 @@
 
 namespace Aristonis\FilamentShortcutKeys\Exceptions;
 
-final class AuthoringDeniedException extends ShortcutKeysException
+final class AuthoringDeniedException extends \RuntimeException implements ShortcutKeysException
 {
     public static function forPanel(string $panelId): self
     {

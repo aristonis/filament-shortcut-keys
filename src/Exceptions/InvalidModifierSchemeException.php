@@ -2,7 +2,7 @@
 
 namespace Aristonis\FilamentShortcutKeys\Exceptions;
 
-final class InvalidModifierSchemeException extends ShortcutKeysException
+final class InvalidModifierSchemeException extends \RuntimeException implements ShortcutKeysException
 {
     public static function forToken(string $token): self
     {

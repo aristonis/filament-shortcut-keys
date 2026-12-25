@@ -2,7 +2,7 @@
 
 namespace Aristonis\FilamentShortcutKeys\Exceptions;
 
-final class UnknownShortcutSetException extends ShortcutKeysException
+final class UnknownShortcutSetException extends \RuntimeException implements ShortcutKeysException
 {
     public static function forSet(string $set): self
     {
