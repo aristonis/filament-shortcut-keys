@@ -44,6 +44,15 @@ function fakeUser(): Authenticatable
     };
 }
 
+/** A host policy whose method has the same name as the ability, and which lets everyone in. */
+class LenientPanelPolicy
+{
+    public function editShortcuts(): bool
+    {
+        return true;
+    }
+}
+
 it('is an AuthorityGate', function () {
     expect(new ConfigAuthorityGate)->toBeInstanceOf(AuthorityGate::class);
 });
@@ -97,6 +106,59 @@ it('denies a Gate ability name when there is no authenticated user', function ()
     config()->set('shortcut-keys.authorize', 'edit-shortcuts');
 
     expect((new ConfigAuthorityGate)->allowsAuthoring(null, 'admin'))->toBeFalse();
+});
+
+it('lets the ability decide when a policy matches the panel id', function () {
+    Gate::define('edit-shortcuts', fn ($user, string $panelId) => $panelId === 'admin');
+    Gate::policy('admin', LenientPanelPolicy::class);
+    Gate::policy('blog', LenientPanelPolicy::class);
+    config()->set('shortcut-keys.authorize', 'edit-shortcuts');
+
+    $gate = new ConfigAuthorityGate;
+
+    expect($gate->allowsAuthoring(fakeUser(), 'admin'))->toBeTrue()
+        ->and($gate->allowsAuthoring(fakeUser(), 'blog'))->toBeFalse();
+});
+
+it('honors a Gate::before grant when a policy matches the panel id', function () {
+    Gate::define('edit-shortcuts', fn () => false);
+    Gate::before(fn () => true);
+    Gate::policy('admin', LenientPanelPolicy::class);
+    config()->set('shortcut-keys.authorize', 'edit-shortcuts');
+
+    expect((new ConfigAuthorityGate)->allowsAuthoring(fakeUser(), 'admin'))->toBeTrue();
+});
+
+it('lets a policy registered for the panel id decide when nobody defined the ability', function () {
+    Gate::policy('admin', LenientPanelPolicy::class);
+    config()->set('shortcut-keys.authorize', 'edit-shortcuts');
+
+    $gate = new ConfigAuthorityGate;
+
+    expect($gate->allowsAuthoring(fakeUser(), 'admin'))->toBeTrue()
+        ->and($gate->allowsAuthoring(fakeUser(), 'blog'))->toBeFalse();
+});
+
+it('denies an ability nobody defined when a policy guessed from the panel id would answer', function () {
+    Gate::guessPolicyNamesUsing(fn () => LenientPanelPolicy::class);
+    config()->set('shortcut-keys.authorize', 'edit-shortcuts');
+
+    expect((new ConfigAuthorityGate)->allowsAuthoring(fakeUser(), 'admin'))->toBeFalse();
+});
+
+it('asks the ability when a policy for the panel id has no method of that name', function () {
+    Gate::define('manage-keys', fn () => true);
+    Gate::policy('admin', LenientPanelPolicy::class);
+    config()->set('shortcut-keys.authorize', 'manage-keys');
+
+    expect((new ConfigAuthorityGate)->allowsAuthoring(fakeUser(), 'admin'))->toBeTrue();
+});
+
+it('honors a Gate::before grant for an ability nobody defined', function () {
+    Gate::before(fn ($user, string $ability) => $ability === 'edit-shortcuts' ? true : null);
+    config()->set('shortcut-keys.authorize', 'edit-shortcuts');
+
+    expect((new ConfigAuthorityGate)->allowsAuthoring(fakeUser(), 'admin'))->toBeTrue();
 });
 
 it('denies when a closure returns a truthy non-boolean (no fail-open)', function () {

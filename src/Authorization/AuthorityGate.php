@@ -9,11 +9,10 @@ use Illuminate\Contracts\Auth\Authenticatable;
  * authoring capability check, not per-shortcut permission filtering — the resolved keymap itself is
  * public. Default posture is deny; access must be granted explicitly via configuration.
  *
- * WARNING (Gate-ability form of `shortcut-keys.authorize`): when `authorize` is a string ability
- * name, `$panelId` is forwarded to Laravel's Gate as the ability's argument. Laravel resolves an
- * implicit policy from that argument, so `$panelId` MUST be a framework-registered panel id — never
- * raw request input — and must not collide with a `Gate::policy()` key or a guessable
- * `{PanelId}Policy` class in the host app, or authorization could be routed to an unintended policy.
+ * When `shortcut-keys.authorize` is a string ability name, `$panelId` is forwarded to Laravel's Gate as
+ * the ability's argument. A policy that Laravel matches to it never answers in place of a defined
+ * ability; one registered for the panel id answers only when the ability is not defined.
+ * `$panelId` must be a registered panel id, never raw request input.
  */
 interface AuthorityGate
 {

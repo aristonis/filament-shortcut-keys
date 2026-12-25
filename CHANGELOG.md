@@ -51,6 +51,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- When `authorize` names a gate ability, a policy that Laravel matches to the panel ID can no longer answer
+  in its place. Before, a method of that policy named like the ability decided who could edit the shared
+  presets, even when the ability said no. If you registered a policy for the panel ID with `Gate::policy()`
+  and did not define the ability, that policy still decides.
 - The **Manage shortcuts** page refuses a letter that would not work, and says why: a character outside `a`
   to `z`, a reserved key, or a letter already given to another shortcut, which it names. Before, it saved
   the change, and the shortcut kept its old letter or one of the two lost its key.

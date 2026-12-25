@@ -36,6 +36,10 @@ id, so one config can answer differently per panel.
 A string is checked as `Gate::forUser($user)->allows($ability, $panelId)`. Define the ability yourself;
 an unauthenticated visitor is denied before the gate is consulted.
 
+`Gate::define` is the recommended way. Once the ability is defined, a policy that Laravel matches to the
+panel id is not asked. Without a defined ability, a policy registered with `Gate::policy($panelId, ...)`
+decides, through its method named like the ability (`manageShortcutKeys` for `manage-shortcut-keys`).
+
 ## What passing the gate allows
 
 - **Create a preset** — a new empty system map for the panel, not the default.
