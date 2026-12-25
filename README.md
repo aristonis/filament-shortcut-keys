@@ -23,7 +23,7 @@ into every page. There is no per-resource wiring: add a resource and it gets a s
 Admins can remap or disable their own keys, and a developer you trust can edit the shared map that
 everyone else starts from.
 
-> Status: **1.0.** Filament 4 or 5 on Laravel 12 and 13, PHP 8.2 or newer.
+> Works with Filament 4 or 5 on Laravel 12 and 13, PHP 8.2 or newer.
 
 ## Install
 
